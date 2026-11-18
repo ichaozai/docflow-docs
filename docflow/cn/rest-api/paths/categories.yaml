@@ -742,6 +742,11 @@
       required: true
       content:
         application/json:
+          example:
+            workspace_id: '1234567890'
+            category_id: '1234567890'
+            field_id: '1234567890'
+            with_detail: true
           schema:
             allOf:
               - $ref: '../components/schemas/categories.yaml#/CategoryFieldUpdateItem'
@@ -776,14 +781,21 @@
         description: 成功更新文件类别字段
         content:
           application/json:
+            example:
+              code: 200
+              msg: Success
+              result:
+                field_id: '1234567890'
+                name: 发票代码
             schema:
               allOf:
                 - $ref: '../components/schemas/common.yaml#/CodeMessage'
                 - type: object
                   properties:
                     result:
-                      description: with_detail=true 时返回更新后的字段信息，否则为 null
-                      $ref: '../components/schemas/categories.yaml#/CategoryField'
+                      description: with_detail=true 时返回更新后的字段信息，否则不返回
+                      allOf:
+                        - $ref: '../components/schemas/categories.yaml#/CategoryFieldUpdateDetail'
 
 # 文件类别表格相关接口
 /api/app-api/sip/platform/v2/category/tables/list:
@@ -932,6 +944,13 @@
       required: true
       content:
         application/json:
+          example:
+            workspace_id: '1234567890'
+            category_id: '1234567890'
+            tables:
+              - table_id: '1234567890'
+                collect_from_multi_table: true
+            with_detail: true
           schema:
             type: object
             properties:
@@ -953,7 +972,7 @@
                 type: boolean
                 description: |
                   是否返回完整详情。传 true 时响应返回更新后的每个表格完整信息。
-                  不传或为 false 时 result 为 null。
+                  不传或为 false 时不返回 result。
             required:
               - workspace_id
               - category_id
@@ -963,6 +982,12 @@
         description: 批量更新表格成功
         content:
           application/json:
+            example:
+              code: 200
+              msg: Success
+              result:
+                - table_id: '1234567890'
+                  name: 表格1
             schema:
               allOf:
                 - $ref: '../components/schemas/common.yaml#/CodeMessage'
@@ -970,9 +995,9 @@
                   properties:
                     result:
                       type: array
-                      description: 更新后的表格列表（with_detail=true 时返回），否则为 null
+                      description: 更新后的表格列表（with_detail=true 时返回）
                       items:
-                        $ref: '../components/schemas/categories.yaml#/CategoryTable'
+                        $ref: '../components/schemas/categories.yaml#/CategoryTableUpdateDetail'
 
 /api/app-api/sip/platform/v2/category/tables/delete:
   post:
@@ -1131,6 +1156,12 @@
       required: true
       content:
         application/json:
+          example:
+            workspace_id: '1234567890'
+            category_id: '1234567890'
+            table_id: '1234567890'
+            collect_from_multi_table: true
+            with_detail: true
           schema:
             type: object
             properties:
@@ -1187,14 +1218,21 @@
         description: 成功更新文件类别表格
         content:
           application/json:
+            example:
+              code: 200
+              msg: Success
+              result:
+                table_id: '1234567890'
+                name: 表格1
             schema:
               allOf:
                 - $ref: '../components/schemas/common.yaml#/CodeMessage'
                 - type: object
                   properties:
                     result:
-                      description: with_detail=true 时返回更新后的表格信息，否则为 null
-                      $ref: '../components/schemas/categories.yaml#/CategoryTable'
+                      description: with_detail=true 时返回更新后的表格信息，否则不返回
+                      allOf:
+                        - $ref: '../components/schemas/categories.yaml#/CategoryTableUpdateDetail'
 
 # 类别样本相关接口
 /api/app-api/sip/platform/v2/category/sample/upload:

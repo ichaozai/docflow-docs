@@ -224,10 +224,10 @@
                                             description: Original text content
                                           vertices:
                                             type: array
+                                            example: [0, 0, 100, 0, 100, 100, 0, 100]
                                             items:
                                               type: integer
                                               description: Bounding quadrilateral coordinates of original text
-                                              example: [0, 0, 100, 0, 100, 100, 0, 100]
                                           file_id:
                                             type: string
                                             description: File ID

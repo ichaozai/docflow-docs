@@ -183,6 +183,111 @@ CategoryTable:
       items:
         $ref: '#/CategoryField'
 
+CategoryUpdateFieldContent:
+  type: object
+  properties:
+    name:
+      type: string
+    description:
+      type: string
+    prompt:
+      type: string
+    use_prompt:
+      type: boolean
+    alias:
+      type: array
+      items:
+        type: string
+    identity:
+      type: string
+    multi_value:
+      type: boolean
+    duplicate_value_distinct:
+      type: boolean
+    transform_settings:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - datetime
+            - enumerate
+            - regex
+        datetime_settings:
+          type: object
+          properties:
+            format:
+              type: string
+        enumerate_settings:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                type: string
+        regex_settings:
+          type: object
+          properties:
+            match:
+              type: string
+            replace:
+              type: string
+        mismatch_action:
+          type: object
+          properties:
+            mode:
+              type: string
+              enum:
+                - default
+                - warning
+            default_value:
+              type: string
+    enabled:
+      type: integer
+      enum:
+        - 0
+        - 1
+        - 2
+    extract_model:
+      type: string
+
+CategoryFieldUpdateDetail:
+  allOf:
+    - $ref: '#/CategoryUpdateFieldContent'
+    - type: object
+      required:
+        - field_id
+      properties:
+        field_id:
+          type: string
+
+CategoryTableUpdateDetail:
+  type: object
+  properties:
+    table_id:
+      type: string
+    name:
+      type: string
+    description:
+      type: string
+    prompt:
+      type: string
+    collect_from_multi_table:
+      type: boolean
+    extract_model:
+      type: string
+    fields:
+      type: array
+      items:
+        allOf:
+          - $ref: '#/CategoryUpdateFieldContent'
+          - type: object
+            properties:
+              id:
+                type: string
+  required:
+    - table_id
+
 CategorySample:
   type: object
   description: File category sample

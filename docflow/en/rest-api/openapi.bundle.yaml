@@ -48,7 +48,7 @@ paths:
                           batch_number:
                             type: string
                             description: Batch Number
-                            example: 202412190001
+                            example: '202412190001'
                           files:
                             type: array
                             items:
@@ -57,11 +57,11 @@ paths:
                                 id:
                                   type: string
                                   description: File ID
-                                  example: 202412190001
+                                  example: '202412190001'
                                 task_id:
                                   type: string
                                   description: Task ID
-                                  example: 1981692246135111700
+                                  example: '1981692246135111680'
                                 name:
                                   type: string
                                   description: File Name
@@ -227,7 +227,7 @@ paths:
               schema:
                 allOf:
                   - $ref: '#/components/schemas/CodeMessage'
-                  - $ref: '#/components/schemas/TaskProcessResult'
+                  - $ref: '#/components/schemas/FileFetchResult'
   /api/app-api/sip/platform/v2/file/translate:
     post:
       summary: Translate file extraction results
@@ -263,7 +263,19 @@ paths:
   /api/app-api/sip/platform/v2/file/update:
     post:
       summary: Update File Processing Result
-      description: Update file processing result. Usually used after manual review and proofreading to upload modified key-value pairs, overriding automatically recognized results.
+      description: >
+        Update file processing result. Usually used after manual review and
+        proofreading to upload modified key-value pairs, overriding
+        automatically recognized results.
+
+
+        Each nonblank `translated_key` or `translated_value` is saved if it
+        differs from the current translation.
+
+        If the translation is omitted, blank, or unchanged, the service retains
+        it for unchanged source text or asynchronously translates changed
+        nonblank source text when the task has a target language and translation
+        has not been turned off.
       operationId: updateFile
       requestBody:
         required: true
@@ -277,11 +289,11 @@ paths:
                   workspace_id:
                     type: string
                     description: Workspace ID
-                    example: 1234567890
+                    example: '1234567890'
                   file_id:
                     type: string
                     description: File ID
-                    example: 202412190001
+                    example: '202412190001'
                   data:
                     description: |
                       Full field update.
@@ -299,6 +311,7 @@ paths:
                         example:
                           - key: Invoice Code
                             value: '3100231130'
+                            translated_key: 发票代码
                             position:
                               - page: 0
                                 vertices:
@@ -408,11 +421,11 @@ paths:
                                 workspace_id:
                                   type: string
                                   description: Workspace ID
-                                  example: 1234567890
+                                  example: '1234567890'
                                 id:
                                   type: string
                                   description: File ID
-                                  example: 202412190001
+                                  example: '202412190001'
   /api/app-api/sip/platform/v2/file/delete:
     post:
       summary: Delete Tasks
@@ -428,7 +441,7 @@ paths:
                 workspace_id:
                   type: string
                   description: Workspace ID
-                  example: 1234567890
+                  example: '1234567890'
                 batch_number:
                   type: array
                   items:
@@ -497,11 +510,11 @@ paths:
                 workspace_id:
                   type: string
                   description: Workspace ID
-                  example: 1234567890
+                  example: '1234567890'
                 task_id:
                   type: string
                   description: Task ID
-                  example: 1234567890
+                  example: '1234567890'
                 fields:
                   type: array
                   items:
@@ -560,11 +573,11 @@ paths:
                 workspace_id:
                   type: string
                   description: Workspace ID
-                  example: 1234567890
+                  example: '1234567890'
                 task_id:
                   type: string
                   description: Task ID
-                  example: 1234567890
+                  example: '1234567890'
                 parser_params:
                   $ref: '#/components/schemas/DocumentParserParam'
               required:
@@ -595,11 +608,11 @@ paths:
                 workspace_id:
                   type: string
                   description: Workspace ID
-                  example: 1234567890
+                  example: '1234567890'
                 task_id:
                   type: string
                   description: Task ID
-                  example: 1234567890
+                  example: '1234567890'
                 category:
                   type: string
                   description: |
@@ -633,7 +646,7 @@ paths:
                       crop_child_task_id:
                         type: string
                         description: Multi-image cropping subtask ID
-                        example: 1234567890
+                        example: '1234567890'
                       category:
                         type: string
                         description: Subtask file category
@@ -1651,6 +1664,13 @@ paths:
         required: true
         content:
           application/json:
+            example:
+              workspace_id: '1234567890'
+              category_id: '1234567890'
+              tables:
+                - table_id: '1234567890'
+                  collect_from_multi_table: true
+              with_detail: true
             schema:
               type: object
               properties:
@@ -1668,6 +1688,8 @@ paths:
                   items:
                     $ref: '#/components/schemas/CategoryTableUpdateItem'
                   minItems: 1
+                with_detail:
+                  type: boolean
               required:
                 - workspace_id
                 - category_id
@@ -1677,8 +1699,21 @@ paths:
           description: Successfully updated tables
           content:
             application/json:
+              example:
+                code: 200
+                msg: Success
+                result:
+                  - table_id: '1234567890'
+                    name: Table 1
               schema:
-                $ref: '#/components/schemas/CodeMessage'
+                allOf:
+                  - $ref: '#/components/schemas/CodeMessage'
+                  - type: object
+                    properties:
+                      result:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/CategoryTableUpdateDetail'
   /api/app-api/sip/platform/v2/category/tables/delete:
     post:
       summary: Delete File Category Tables
@@ -2127,7 +2162,7 @@ paths:
                         type: object
                         properties:
                           repo_id:
-                            type: integer
+                            type: string
                             description: Review rule repository ID
                             example: '31415926'
   /api/app-api/sip/platform/v2/review/rule_repo/delete:
@@ -2150,10 +2185,10 @@ paths:
                   example: '1234567890'
                 repo_ids:
                   type: array
+                  example: ["31415926"]
                   items:
-                    type: integer
+                    type: string
                     description: Review rule repository ID
-                    example: '31415926'
               required:
                 - workspace_id
                 - repo_ids
@@ -2184,7 +2219,7 @@ paths:
                   description: Workspace ID
                   example: '1234567890'
                 repo_id:
-                  type: integer
+                  type: string
                   description: Review rule repository ID
                   example: '31415926'
                 name:
@@ -2316,7 +2351,7 @@ paths:
                   description: Workspace ID
                   example: '1234567890'
                 repo_id:
-                  type: integer
+                  type: string
                   description: Review rule repository ID
                   example: '31415926'
                 name:
@@ -2437,7 +2472,7 @@ paths:
                       description: Workspace ID
                       example: '1234567890'
                     repo_id:
-                      type: integer
+                      type: string
                       description: Review rule repository ID
                       example: '31415926'
                   required:
@@ -2785,18 +2820,20 @@ paths:
                                               description: Original text content
                                             vertices:
                                               type: array
+                                              example:
+                                                - 0
+                                                - 0
+                                                - 100
+                                                - 0
+                                                - 100
+                                                - 100
+                                                - 0
+                                                - 100
                                               items:
                                                 type: integer
-                                                description: Bounding quadrilateral coordinates of original text
-                                                example:
-                                                  - 0
-                                                  - 0
-                                                  - 100
-                                                  - 0
-                                                  - 100
-                                                  - 100
-                                                  - 0
-                                                  - 100
+                                                description: >-
+                                                  Bounding quadrilateral coordinates of
+                                                  original text
                                             file_id:
                                               type: string
                                               description: File ID
@@ -3040,6 +3077,11 @@ paths:
         required: true
         content:
           application/json:
+            example:
+              workspace_id: '1234567890'
+              category_id: '1234567890'
+              field_id: '1234567890'
+              with_detail: true
             schema:
               allOf:
                 - $ref: '#/components/schemas/CategoryFieldUpdateItem'
@@ -3074,8 +3116,19 @@ paths:
           description: Successfully updated file category field
           content:
             application/json:
+              example:
+                code: 200
+                msg: Success
+                result:
+                  field_id: '1234567890'
+                  name: Invoice Code
               schema:
-                $ref: '#/components/schemas/CodeMessage'
+                allOf:
+                  - $ref: '#/components/schemas/CodeMessage'
+                  - type: object
+                    properties:
+                      result:
+                        $ref: '#/components/schemas/CategoryFieldUpdateDetail'
   /api/app-api/sip/platform/v2/category/tables/add:
     post:
       summary: Add Single File Category Table
@@ -3191,6 +3244,12 @@ paths:
         required: true
         content:
           application/json:
+            example:
+              workspace_id: '1234567890'
+              category_id: '1234567890'
+              table_id: '1234567890'
+              collect_from_multi_table: true
+              with_detail: true
             schema:
               type: object
               properties:
@@ -3247,8 +3306,19 @@ paths:
           description: Successfully updated file category table
           content:
             application/json:
+              example:
+                code: 200
+                msg: Success
+                result:
+                  table_id: '1234567890'
+                  name: Table 1
               schema:
-                $ref: '#/components/schemas/CodeMessage'
+                allOf:
+                  - $ref: '#/components/schemas/CodeMessage'
+                  - type: object
+                    properties:
+                      result:
+                        $ref: '#/components/schemas/CategoryTableUpdateDetail'
   /api/app-api/sip/platform/v2/category/sample/upload:
     post:
       summary: Upload Single Category Sample
@@ -3360,7 +3430,7 @@ components:
       required: true
       schema:
         type: string
-        example: 1234567890
+        example: '1234567890'
     Category:
       name: category
       in: query
@@ -3377,7 +3447,7 @@ components:
       required: false
       schema:
         type: string
-        example: 202412190001
+        example: '202412190001'
     AutoVerifyVat:
       name: auto_verify_vat
       in: query
@@ -3534,6 +3604,108 @@ components:
       in: header
       name: x-ti-secret-code
   schemas:
+    CategoryTableUpdateDetail:
+      type: object
+      properties:
+        table_id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        prompt:
+          type: string
+        collect_from_multi_table:
+          type: boolean
+        extract_model:
+          type: string
+        fields:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/CategoryUpdateFieldContent'
+              - type: object
+                properties:
+                  id:
+                    type: string
+      required:
+        - table_id
+    CategoryUpdateFieldContent:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        prompt:
+          type: string
+        use_prompt:
+          type: boolean
+        alias:
+          type: array
+          items:
+            type: string
+        identity:
+          type: string
+        multi_value:
+          type: boolean
+        duplicate_value_distinct:
+          type: boolean
+        transform_settings:
+          type: object
+          properties:
+            type:
+              type: string
+              enum:
+                - datetime
+                - enumerate
+                - regex
+            datetime_settings:
+              type: object
+              properties:
+                format:
+                  type: string
+            enumerate_settings:
+              type: object
+              properties:
+                items:
+                  type: array
+                  items:
+                    type: string
+            regex_settings:
+              type: object
+              properties:
+                match:
+                  type: string
+                replace:
+                  type: string
+            mismatch_action:
+              type: object
+              properties:
+                mode:
+                  type: string
+                  enum:
+                    - default
+                    - warning
+                default_value:
+                  type: string
+        enabled:
+          type: integer
+          enum:
+            - 0
+            - 1
+            - 2
+        extract_model:
+          type: string
+    CategoryFieldUpdateDetail:
+      allOf:
+        - $ref: '#/components/schemas/CategoryUpdateFieldContent'
+        - type: object
+          required:
+            - field_id
+          properties:
+            field_id:
+              type: string
     CodeMessage:
       type: object
       properties:
@@ -3706,7 +3878,7 @@ components:
         angle:
           type: string
           description: Angle
-          example: 0
+          example: '0'
         pos:
           type: array
           description: Coordinates
@@ -3811,9 +3983,9 @@ components:
         position:
           type: array
           description: Position information
+          example: [0, 0, 100, 0, 100, 100, 0, 100]
           items:
             type: integer
-            example: 1
     HandWritingValue:
       type: object
       properties:
@@ -3831,7 +4003,9 @@ components:
           nullable: true
           description: Translated handwriting text
         position:
-          $ref: '#/components/schemas/KeyValuePosition'
+          type: array
+          items:
+            type: integer
     Document:
       type: object
       properties:
@@ -3887,11 +4061,11 @@ components:
         id:
           type: string
           description: File ID
-          example: 202412190001
+          example: '202412190001'
         task_id:
           type: string
           description: Task ID
-          example: 202412190001
+          example: '202412190001'
         task_detail_url:
           type: string
           description: File subtask details page URL
@@ -3900,11 +4074,11 @@ components:
         parent_task_id:
           type: string
           description: Parent task ID (meaningful when not 0)
-          example: 202412190001
+          example: '202412190001'
         batch_number:
           type: string
           description: Batch Number
-          example: 202412190001
+          example: '202412190001'
         name:
           type: string
           description: File Name
@@ -4040,7 +4214,7 @@ components:
                     description: |
                       Table type, 0: system configured, 1: manually added.
                     type: string
-                    example: 0
+                    example: '0'
                   extractModel:
                     description: Table-level actual hit model (Acgpt / Acgpt-VL / DF-M1)
                     type: string
@@ -4099,30 +4273,26 @@ components:
                   page: 0
                   text: March 1st
                   position:
-                    - page: 0
-                      vertices:
-                        - 0
-                        - 0
-                        - 100
-                        - 0
-                        - 100
-                        - 100
-                        - 0
-                        - 100
+                    - 0
+                    - 0
+                    - 100
+                    - 0
+                    - 100
+                    - 100
+                    - 0
+                    - 100
                 - angel: 0
                   page: 0
                   text: Zhang San
                   position:
-                    - page: 0
-                      vertices:
-                        - 0
-                        - 0
-                        - 100
-                        - 0
-                        - 100
-                        - 100
-                        - 0
-                        - 100
+                    - 0
+                    - 0
+                    - 100
+                    - 0
+                    - 100
+                    - 100
+                    - 0
+                    - 100
             invoiceVerifyResult:
               description: Invoice verification result
               type: object
@@ -4227,11 +4397,11 @@ components:
                   id:
                     type: string
                     description: File ID
-                    example: 202412190001
+                    example: '202412190001'
                   task_id:
                     type: string
                     description: Task ID
-                    example: 202412190001
+                    example: '202412190001'
                   task_detail_url:
                     type: string
                     description: Task Details Page URL
@@ -4240,7 +4410,7 @@ components:
                   batch_number:
                     type: string
                     description: Batch Number
-                    example: 202412190001
+                    example: '202412190001'
                   name:
                     type: string
                     description: File Name
@@ -4381,7 +4551,7 @@ components:
                               description: |
                                 Table type, 0: system configured, 1: manually added.
                               type: string
-                              example: 0
+                              example: '0'
                             extractModel:
                               description: Table-level actual hit model (Acgpt / Acgpt-VL / DF-M1)
                               type: string
@@ -4440,30 +4610,26 @@ components:
                             page: 0
                             text: March 1st
                             position:
-                              - page: 0
-                                vertices:
-                                  - 0
-                                  - 0
-                                  - 100
-                                  - 0
-                                  - 100
-                                  - 100
-                                  - 0
-                                  - 100
+                              - 0
+                              - 0
+                              - 100
+                              - 0
+                              - 100
+                              - 100
+                              - 0
+                              - 100
                           - angel: 0
                             page: 0
                             text: Zhang San
                             position:
-                              - page: 0
-                                vertices:
-                                  - 0
-                                  - 0
-                                  - 100
-                                  - 0
-                                  - 100
-                                  - 100
-                                  - 0
-                                  - 100
+                              - 0
+                              - 0
+                              - 100
+                              - 0
+                              - 100
+                              - 100
+                              - 0
+                              - 100
                       invoiceVerifyResult:
                         description: Invoice verification result
                         type: object
@@ -5530,4 +5696,657 @@ components:
         - 5
         - 6
         - 7
+    FileFetchResult:
+      type: object
+      properties:
+        result:
+          type: object
+          properties:
+            total:
+              type: integer
+              description: Total number of files
+              example: 100
+            page:
+              type: integer
+              description: Current page number
+              example: 1
+            page_size:
+              type: integer
+              description: Number of items per page
+              example: 20
+            files:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    description: File ID
+                    example: '202412190001'
+                  task_id:
+                    type: string
+                    description: Task ID
+                    example: '202412190001'
+                  task_detail_url:
+                    type: string
+                    description: Task Details Page URL
+                  task_type:
+                    $ref: '#/components/schemas/TaskType'
+                  batch_number:
+                    type: string
+                    description: Batch Number
+                    example: '202412190001'
+                  name:
+                    type: string
+                    description: File Name
+                    example: invoice.pdf
+                  format:
+                    type: string
+                    description: File Format
+                  recognition_status:
+                    $ref: '#/components/schemas/RecognitionStatus'
+                  failure_causes:
+                    type: string
+                    description: "Task failure reason.  \nWhen recognition_status is 2, this field is present.\n"
+                  verification_status:
+                    $ref: '#/components/schemas/VerificationStatus'
+                  category:
+                    type: string
+                    description: File Category
+                    example: invoice
+                  pages:
+                    $ref: '#/components/schemas/PagesInfo'
+                  data:
+                    type: object
+                    description: Processing result. `translated_*` fields contain available translations;
+                      original fields remain unchanged.
+                    properties:
+                      fields:
+                        description: Field list
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/FieldRespKeyValue'
+                        example:
+                          - key: Invoice Code
+                            identifier: Invoice Code Identifier
+                            value: '3100231130'
+                            position:
+                              - page: 0
+                                vertices:
+                                  - 0
+                                  - 0
+                                  - 100
+                                  - 0
+                                  - 100
+                                  - 100
+                                  - 0
+                                  - 100
+                          - key: Invoice Number
+                            value: '28737000'
+                            identifier: Invoice Number Identifier
+                            position:
+                              - page: 0
+                                vertices:
+                                  - 0
+                                  - 0
+                                  - 100
+                                  - 0
+                                  - 100
+                                  - 100
+                                  - 0
+                                  - 100
+                      items:
+                        description: Table data list
+                        type: array
+                        items:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/KeyValue'
+                        example:
+                          - - key: Goods and Services Name
+                              value: ＊Electronic Computer＊Microcomputer Host
+                              position:
+                                - page: 0
+                                  vertices:
+                                    - 0
+                                    - 0
+                                    - 100
+                                    - 0
+                                    - 100
+                                    - 100
+                                    - 0
+                                    - 100
+                            - key: Specification Model
+                              value: DMS-SC68
+                              position:
+                                - page: 0
+                                  vertices:
+                                    - 0
+                                    - 0
+                                    - 100
+                                    - 0
+                                    - 100
+                                    - 100
+                                    - 0
+                                    - 100
+                          - - key: Goods and Services Name
+                              value: ＊Mechanical Computer＊Supercomputer Host
+                              position:
+                                - page: 0
+                                  vertices:
+                                    - 0
+                                    - 0
+                                    - 100
+                                    - 0
+                                    - 100
+                                    - 100
+                                    - 0
+                                    - 100
+                            - key: Specification Model
+                              value: AN/FSQ-7
+                              position:
+                                - page: 0
+                                  vertices:
+                                    - 0
+                                    - 0
+                                    - 100
+                                    - 0
+                                    - 100
+                                    - 100
+                                    - 0
+                                    - 100
+                      tables:
+                        description: Complete table data list (including system tables and manually configured
+                          tables)
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            tableName:
+                              description: Table name
+                              type: string
+                              example: table1
+                            translated_table_name:
+                              description: Translated table name
+                              type: string
+                              nullable: true
+                            tableType:
+                              description: 'Table type, 0: system configured, 1: manually added.
+
+                                '
+                              type: string
+                              example: '0'
+                            extractModel:
+                              description: Table-level actual hit model (Acgpt / Acgpt-VL / DF-M1)
+                              type: string
+                            configModel:
+                              description: Table-level configured model (Auto / Acgpt / Acgpt-VL / DF-M1);
+                                null for legacy data that was not configured
+                              type: string
+                            items:
+                              type: array
+                              items:
+                                type: array
+                                items:
+                                  $ref: '#/components/schemas/CommonFieldDetailRespVO'
+                      stamps:
+                        description: Stamp information
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/FileFetchStampValue'
+                        example:
+                          - angle: 0
+                            page: 0
+                            text: National Unified Invoice Supervision Seal
+                            type: Other
+                            color: Red
+                            shape: Oval Seal
+                            position:
+                              - 0
+                              - 0
+                              - 100
+                              - 0
+                              - 100
+                              - 100
+                              - 0
+                              - 100
+                          - angle: 0
+                            page: 0
+                            text: Tax Bureau Seal
+                            type: Other
+                            color: Red
+                            shape: Oval Seal
+                            position:
+                              - 0
+                              - 0
+                              - 100
+                              - 0
+                              - 100
+                              - 100
+                              - 0
+                              - 100
+                      handwritings:
+                        description: Handwriting information
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/FileFetchHandWritingValue'
+                        example:
+                          - angle: 0
+                            page: 0
+                            text: March 1st
+                            position:
+                              - 0
+                              - 0
+                              - 100
+                              - 0
+                              - 100
+                              - 100
+                              - 0
+                              - 100
+                          - angle: 0
+                            page: 0
+                            text: Zhang San
+                            position:
+                              - 0
+                              - 0
+                              - 100
+                              - 0
+                              - 100
+                              - 100
+                              - 0
+                              - 100
+                      invoiceVerifyResult:
+                        description: Invoice verification result
+                        type: object
+                        properties:
+                          invoiceVerifyStatus:
+                            type: integer
+                            description: 'Whether invoice verification is successful (0: No, 1: Yes, null:
+                              Not verified)
+
+                              '
+                            example: 0
+                          invoiceVerifyErrorCode:
+                            type: integer
+                            description: Invoice verification error code
+                            example: 0
+                          invoiceVerifyCanRetry:
+                            type: integer
+                            description: 'Whether invoice verification can be retried/initiated (0: No, 1:
+                              Yes)
+
+                              '
+                            example: 0
+                          invoiceVerifyFailMsg:
+                            type: string
+                            description: Invoice verification failure reason
+                            example: Exceeded daily limit
+                  document:
+                    $ref: '#/components/schemas/Document'
+                  child_files:
+                    description: Sub-task information
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/FileFetchSubFileDetailInfo'
+                  duration_ms:
+                    type: integer
+                    description: 'Task processing time, unit: milliseconds
+
+                      Calculated from the start of the task to completion (success or failure), excluding
+                      queue waiting time.
+
+                      '
+                    example: 10000
+                  total_page_num:
+                    type: integer
+                    description: Total number of pages in the current file
+                    example: 10
+                  parser_params:
+                    description: File parsing parameter configuration
+                    allOf:
+                      - $ref: '#/components/schemas/DocumentParserParam'
+                required:
+                  - id
+                  - name
+                  - format
+                  - recognition_status
+                  - verification_status
+                  - category
+    FileFetchSubFileDetailInfo:
+      type: object
+      properties:
+        id:
+          type: string
+          description: File ID
+          example: '202412190001'
+        task_id:
+          type: string
+          description: Task ID
+          example: '202412190001'
+        task_detail_url:
+          type: string
+          description: File subtask details page URL
+        task_type:
+          $ref: '#/components/schemas/TaskType'
+        parent_task_id:
+          type: string
+          description: Parent task ID (meaningful when not 0)
+          example: '202412190001'
+        batch_number:
+          type: string
+          description: Batch Number
+          example: '202412190001'
+        name:
+          type: string
+          description: File Name
+          example: invoice.pdf
+        format:
+          type: string
+          description: File Format
+        recognition_status:
+          $ref: '#/components/schemas/RecognitionStatus'
+        verification_status:
+          $ref: '#/components/schemas/VerificationStatus'
+        category:
+          type: string
+          description: File Category
+          example: invoice
+        pages:
+          $ref: '#/components/schemas/PagesInfo'
+        data:
+          type: object
+          description: Processing result. `translated_*` fields contain available translations; original fields
+            remain unchanged.
+          properties:
+            fields:
+              description: Field list
+              type: array
+              items:
+                $ref: '#/components/schemas/FieldRespKeyValue'
+              example:
+                - key: Invoice Code
+                  identifier: Invoice Code Identifier
+                  value: '3100231130'
+                  position:
+                    - page: 0
+                      vertices:
+                        - 0
+                        - 0
+                        - 100
+                        - 0
+                        - 100
+                        - 100
+                        - 0
+                        - 100
+                - key: Invoice Number
+                  identifier: Invoice Number Identifier
+                  value: '28737000'
+                  position:
+                    - page: 0
+                      vertices:
+                        - 0
+                        - 0
+                        - 100
+                        - 0
+                        - 100
+                        - 100
+                        - 0
+                        - 100
+            items:
+              description: Table data list
+              type: array
+              items:
+                type: array
+                items:
+                  $ref: '#/components/schemas/KeyValue'
+              example:
+                - - key: Goods and Services Name
+                    value: ＊Electronic Computer＊Microcomputer Host
+                    position:
+                      - page: 0
+                        vertices:
+                          - 0
+                          - 0
+                          - 100
+                          - 0
+                          - 100
+                          - 100
+                          - 0
+                          - 100
+                  - key: Specification Model
+                    value: DMS-SC68
+                    position:
+                      - page: 0
+                        vertices:
+                          - 0
+                          - 0
+                          - 100
+                          - 0
+                          - 100
+                          - 100
+                          - 0
+                          - 100
+                - - key: Goods and Services Name
+                    value: ＊Mechanical Computer＊Supercomputer Host
+                    position:
+                      - page: 0
+                        vertices:
+                          - 0
+                          - 0
+                          - 100
+                          - 0
+                          - 100
+                          - 100
+                          - 0
+                          - 100
+                  - key: Specification Model
+                    value: AN/FSQ-7
+                    position:
+                      - page: 0
+                        vertices:
+                          - 0
+                          - 0
+                          - 100
+                          - 0
+                          - 100
+                          - 100
+                          - 0
+                          - 100
+            tables:
+              description: Complete table data list (including system tables and manually configured tables)
+              type: array
+              items:
+                type: object
+                properties:
+                  tableName:
+                    description: Table name
+                    type: string
+                    example: table1
+                  translated_table_name:
+                    description: Translated table name
+                    type: string
+                    nullable: true
+                  tableType:
+                    description: 'Table type, 0: system configured, 1: manually added.
+
+                      '
+                    type: string
+                    example: '0'
+                  extractModel:
+                    description: Table-level actual hit model (Acgpt / Acgpt-VL / DF-M1)
+                    type: string
+                  configModel:
+                    description: Table-level configured model (Auto / Acgpt / Acgpt-VL / DF-M1); null for
+                      legacy data that was not configured
+                    type: string
+                  items:
+                    type: array
+                    items:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/CommonFieldDetailRespVO'
+            stamps:
+              description: Stamp information
+              type: array
+              items:
+                $ref: '#/components/schemas/FileFetchStampValue'
+              example:
+                - angle: 0
+                  page: 0
+                  text: National Unified Invoice Supervision Seal
+                  type: Other
+                  color: Red
+                  shape: Oval Seal
+                  position:
+                    - 0
+                    - 0
+                    - 100
+                    - 0
+                    - 100
+                    - 100
+                    - 0
+                    - 100
+                - angle: 0
+                  page: 0
+                  text: Tax Bureau Seal
+                  type: Other
+                  color: Red
+                  shape: Oval Seal
+                  position:
+                    - 0
+                    - 0
+                    - 100
+                    - 0
+                    - 100
+                    - 100
+                    - 0
+                    - 100
+            handwritings:
+              description: Handwriting information
+              type: array
+              items:
+                $ref: '#/components/schemas/FileFetchHandWritingValue'
+              example:
+                - angle: 0
+                  page: 0
+                  text: March 1st
+                  position:
+                    - 0
+                    - 0
+                    - 100
+                    - 0
+                    - 100
+                    - 100
+                    - 0
+                    - 100
+                - angle: 0
+                  page: 0
+                  text: Zhang San
+                  position:
+                    - 0
+                    - 0
+                    - 100
+                    - 0
+                    - 100
+                    - 100
+                    - 0
+                    - 100
+            invoiceVerifyResult:
+              description: Invoice verification result
+              type: object
+              properties:
+                invoiceVerifyStatus:
+                  type: integer
+                  description: 'Whether invoice verification is successful (0: No, 1: Yes, null: Not verified)
+
+                    '
+                  example: 0
+                invoiceVerifyErrorCode:
+                  type: integer
+                  description: Invoice verification error code
+                  example: 0
+                invoiceVerifyCanRetry:
+                  type: integer
+                  description: 'Whether invoice verification can be retried/initiated (0: No, 1: Yes)
+
+                    '
+                  example: 0
+                invoiceVerifyFailMsg:
+                  type: string
+                  description: Invoice verification failure reason
+                  example: Exceeded daily limit
+        document:
+          $ref: '#/components/schemas/Document'
+        from_parent_position_list:
+          type: array
+          description: Coordinate position of cropping result in the original file
+          items:
+            type: integer
+            description: Position information
+            example: 1
+        crop_info:
+          $ref: '#/components/schemas/TaskCropResult'
+    FileFetchStampValue:
+      type: object
+      properties:
+        angle:
+          type: integer
+          description: Angle
+        page:
+          type: integer
+          description: Page number
+        text:
+          type: string
+          description: Stamp text content
+        type:
+          type: string
+          description: Stamp type
+        color:
+          type: string
+          description: Stamp color
+        shape:
+          type: string
+          description: Stamp shape
+        translated_text:
+          type: string
+          nullable: true
+          description: Translated stamp text
+        translated_type:
+          type: string
+          nullable: true
+          description: Translated stamp type
+        translated_color:
+          type: string
+          nullable: true
+          description: Translated stamp color
+        translated_shape:
+          type: string
+          nullable: true
+          description: Translated stamp shape
+        position:
+          type: array
+          description: Position information
+          example: [0, 0, 100, 0, 100, 100, 0, 100]
+          items:
+            type: integer
+    FileFetchHandWritingValue:
+      type: object
+      properties:
+        angle:
+          type: integer
+          description: Angle
+        page:
+          type: integer
+          description: Page number
+        text:
+          type: string
+          description: Handwriting text content
+        translated_text:
+          type: string
+          nullable: true
+          description: Translated handwriting text
+        position:
+          type: array
+          items:
+            type: integer
 x-codeSamples: custom

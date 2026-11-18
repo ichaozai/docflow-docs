@@ -30,7 +30,7 @@ TaskProcessResult:
   properties:
     result:
       type: object
-      properties:
+      properties: &taskResultProperties
         total:
           type: integer
           description: Total number of files
@@ -45,17 +45,17 @@ TaskProcessResult:
           example: 20
         files:
           type: array
-          items:
+          items: &taskResultFile
             type: object
-            properties:
+            properties: &taskResultFileProperties
               id:
                 type: string
                 description: File ID
-                example: 202412190001
+                example: "202412190001"
               task_id:
                 type: string
                 description: Task ID
-                example: 202412190001
+                example: "202412190001"
               task_detail_url:
                 type: string
                 description: Task Details Page URL
@@ -64,7 +64,7 @@ TaskProcessResult:
               batch_number:
                 type: string
                 description: Batch Number
-                example: 202412190001
+                example: "202412190001"
               name:
                 type: string
                 description: File Name
@@ -87,10 +87,10 @@ TaskProcessResult:
                 example: invoice
               pages:
                 $ref: '#/PagesInfo'
-              data:
+              data: &taskResultFileData
                 type: object
                 description: Processing result. `translated_*` fields contain available translations; original fields remain unchanged.
-                properties:
+                properties: &taskResultFileDataProperties
                   fields:
                     description: Field list
                     type: array
@@ -155,7 +155,7 @@ TaskProcessResult:
                           description: |
                             Table type, 0: system configured, 1: manually added.
                           type: string
-                          example: 0
+                          example: "0"
                         extractModel:
                           description: Table-level actual hit model (Acgpt / Acgpt-VL / DF-M1)
                           type: string
@@ -197,15 +197,11 @@ TaskProcessResult:
                       - angel: 0
                         page: 0
                         text: March 1st
-                        position:
-                          - page: 0
-                            vertices: [ 0, 0, 100, 0, 100, 100, 0, 100 ]
+                        position: [ 0, 0, 100, 0, 100, 100, 0, 100 ]
                       - angel: 0
                         page: 0
                         text: Zhang San
-                        position:
-                          - page: 0
-                            vertices: [ 0, 0, 100, 0, 100, 100, 0, 100 ]
+                        position: [ 0, 0, 100, 0, 100, 100, 0, 100 ]
                   invoiceVerifyResult:
                     description: Invoice verification result
                     type: object
@@ -351,9 +347,9 @@ StampValue:
     position:
       type: array
       description: Position information
+      example: [0, 0, 100, 0, 100, 100, 0, 100]
       items:
         type: integer
-        example: 1
 
 HandWritingValue:
   type: object
@@ -372,7 +368,9 @@ HandWritingValue:
       nullable: true
       description: Translated handwriting text
     position:
-      $ref: "#/KeyValuePosition"
+      type: array
+      items:
+        type: integer
 
 KeyValuePosition:
   description: Position of the field value. Field values may span pages or rows, so they are displayed as arrays.
@@ -481,17 +479,17 @@ CommonFieldDetailRespVO:
       description: Confidence score, range 0~1
       example: 0.95
 
-SubFileDetailInfo:
+SubFileDetailInfo: &subFileDetailInfo
   type: object
-  properties:
+  properties: &subFileDetailProperties
     id:
       type: string
       description: File ID
-      example: 202412190001
+      example: "202412190001"
     task_id:
       type: string
       description: Task ID
-      example: 202412190001
+      example: "202412190001"
     task_detail_url:
       type: string
       description: File subtask details page URL
@@ -500,11 +498,11 @@ SubFileDetailInfo:
     parent_task_id:
       type: string
       description: Parent task ID (meaningful when not 0)
-      example: 202412190001
+      example: "202412190001"
     batch_number:
       type: string
       description: Batch Number
-      example: 202412190001
+      example: "202412190001"
     name:
       type: string
       description: File Name
@@ -522,10 +520,10 @@ SubFileDetailInfo:
       example: invoice
     pages:
       $ref: '#/PagesInfo'
-    data:
+    data: &subFileData
       type: object
       description: Processing result. `translated_*` fields contain available translations; original fields remain unchanged.
-      properties:
+      properties: &subFileDataProperties
         fields:
           description: Field list
           type: array
@@ -590,7 +588,7 @@ SubFileDetailInfo:
                 description: |
                   Table type, 0: system configured, 1: manually added.
                 type: string
-                example: 0
+                example: "0"
               extractModel:
                 description: Table-level actual hit model (Acgpt / Acgpt-VL / DF-M1)
                 type: string
@@ -632,15 +630,11 @@ SubFileDetailInfo:
             - angel: 0
               page: 0
               text: March 1st
-              position:
-                - page: 0
-                  vertices: [ 0, 0, 100, 0, 100, 100, 0, 100 ]
+              position: [ 0, 0, 100, 0, 100, 100, 0, 100 ]
             - angel: 0
               page: 0
               text: Zhang San
-              position:
-                - page: 0
-                  vertices: [ 0, 0, 100, 0, 100, 100, 0, 100 ]
+              position: [ 0, 0, 100, 0, 100, 100, 0, 100 ]
         invoiceVerifyResult:
           description: Invoice verification result
           type: object
@@ -675,13 +669,147 @@ SubFileDetailInfo:
     crop_info:
       $ref: '#/TaskCropResult'
 
+# File fetch documents the canonical angle for stamps and handwriting.
+FileFetchResult:
+  type: object
+  properties:
+    result:
+      type: object
+      properties:
+        <<: *taskResultProperties
+        files:
+          type: array
+          items:
+            <<: *taskResultFile
+            properties:
+              <<: *taskResultFileProperties
+              data:
+                <<: *taskResultFileData
+                properties:
+                  <<: *taskResultFileDataProperties
+                  stamps: &fetchStamps
+                    description: Stamp information
+                    type: array
+                    items:
+                      $ref: '#/FileFetchStampValue'
+                    example:
+                      - angle: 0
+                        page: 0
+                        text: National Unified Invoice Supervision Seal
+                        type: Other
+                        color: Red
+                        shape: Oval Seal
+                        position: [ 0, 0, 100, 0, 100, 100, 0, 100 ]
+                      - angle: 0
+                        page: 0
+                        text: Tax Bureau Seal
+                        type: Other
+                        color: Red
+                        shape: Oval Seal
+                        position: [ 0, 0, 100, 0, 100, 100, 0, 100 ]
+                  handwritings: &fetchHandWritings
+                    description: Handwriting information
+                    type: array
+                    items:
+                      $ref: '#/FileFetchHandWritingValue'
+                    example:
+                      - angle: 0
+                        page: 0
+                        text: March 1st
+                        position: [ 0, 0, 100, 0, 100, 100, 0, 100 ]
+                      - angle: 0
+                        page: 0
+                        text: Zhang San
+                        position: [ 0, 0, 100, 0, 100, 100, 0, 100 ]
+              child_files:
+                description: Sub-task information
+                type: array
+                items:
+                  $ref: '#/FileFetchSubFileDetailInfo'
+
+FileFetchSubFileDetailInfo:
+  <<: *subFileDetailInfo
+  properties:
+    <<: *subFileDetailProperties
+    data:
+      <<: *subFileData
+      properties:
+        <<: *subFileDataProperties
+        stamps: *fetchStamps
+        handwritings: *fetchHandWritings
+
+FileFetchStampValue:
+  type: object
+  properties:
+    angle:
+      type: integer
+      description: Angle
+    page:
+      type: integer
+      description: Page number
+    text:
+      type: string
+      description: Stamp text content
+    type:
+      type: string
+      description: Stamp type
+    color:
+      type: string
+      description: Stamp color
+    shape:
+      type: string
+      description: Stamp shape
+    translated_text:
+      type: string
+      nullable: true
+      description: Translated stamp text
+    translated_type:
+      type: string
+      nullable: true
+      description: Translated stamp type
+    translated_color:
+      type: string
+      nullable: true
+      description: Translated stamp color
+    translated_shape:
+      type: string
+      nullable: true
+      description: Translated stamp shape
+    position:
+      type: array
+      description: Position information
+      example: [0, 0, 100, 0, 100, 100, 0, 100]
+      items:
+        type: integer
+
+FileFetchHandWritingValue:
+  type: object
+  properties:
+    angle:
+      type: integer
+      description: Angle
+    page:
+      type: integer
+      description: Page number
+    text:
+      type: string
+      description: Handwriting text content
+    translated_text:
+      type: string
+      nullable: true
+      description: Translated handwriting text
+    position:
+      type: array
+      items:
+        type: integer
+
 TextInLines:
   type: object
   properties:
     angle:
       type: string
       description: Angle
-      example: 0
+      example: "0"
     pos:
       type: array
       description: Coordinates

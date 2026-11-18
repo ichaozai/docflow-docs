@@ -5,7 +5,7 @@ WorkspaceId:
   required: true
   schema:
     type: string
-    example: 1234567890
+    example: "1234567890"
 
 Category:
   name: category
@@ -24,7 +24,7 @@ BatchNumber:
   required: false
   schema:
     type: string
-    example: 202412190001
+    example: "202412190001"
 
 AutoVerifyVat:
   name: auto_verify_vat

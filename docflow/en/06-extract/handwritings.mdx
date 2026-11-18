@@ -11,7 +11,7 @@ Handwriting information is located in `result.files[].data.handwritings[]`, with
 
 - `page`: Page number where handwriting content is located (starting from 0)
 - `text`: Recognized handwritten text content
-- `position[]`: Position coordinate information of handwriting content in the document
+- `position`: Eight integers giving the `x`, `y` coordinates of the top-left, top-right, bottom-right, and bottom-left corners, in that order.
 
 ### Handwriting Information Data Structure
 
@@ -19,32 +19,14 @@ Handwriting information is located in `result.files[].data.handwritings[]`, with
 {
   "page": 0,           // Page number
   "text": "March 1st",    // Handwritten text content
-  "position": [
-    {
-      "page": 0,       // Page number
-      "vertices": [    // Coordinates of four vertices [x1,y1,x2,y2,x3,y3,x4,y4]
-        100, 200,      // Top-left corner
-        200, 200,      // Top-right corner
-        200, 250,      // Bottom-right corner
-        100, 250       // Bottom-left corner
-      ]
-    }
-  ]
+  "position": [100, 200, 200, 200, 200, 250, 100, 250]
 }
 ```
 
 ### Position Coordinate Structure
 
 ```json
-{
-  "page": 0,           // Page number (starting from 0)
-  "vertices": [        // Coordinates of four vertices [x1,y1,x2,y2,x3,y3,x4,y4]
-    100, 200,          // Top-left corner
-    200, 200,          // Top-right corner
-    200, 250,          // Bottom-right corner
-    100, 250           // Bottom-left corner
-  ]
-}
+[100, 200, 200, 200, 200, 250, 100, 250]
 ```
 
 For detailed coordinate descriptions, please refer to the [Coordinate System](../03-parse/coordinate.mdx) documentation.
@@ -95,17 +77,15 @@ def extract_handwritings(workspace_id, batch_number, app_id, secret_code):
             for i, handwriting in enumerate(handwritings):
                 page = handwriting.get("page", 0)
                 text = handwriting.get("text", "")
-                positions = handwriting.get("position", [])
+                position = handwriting.get("position", [])
                 
                 print(f"\nHandwriting item {i+1}:")
                 print(f"  Page: Page {page+1}")
                 print(f"  Content: {text}")
                 
                 # Display position information
-                for j, pos in enumerate(positions):
-                    pos_page = pos.get("page", 0)
-                    vertices = pos.get("vertices", [])
-                    print(f"  Position {j+1} (Page {pos_page+1}): {vertices}")
+                if position:
+                    print(f"  Position coordinates: {position}")
         else:
             print("No handwriting information found")
     
@@ -139,42 +119,22 @@ if __name__ == "__main__":
             {
               "page": 0,
               "text": "John Smith",
-              "position": [
-                {
-                  "page": 0,
-                  "vertices": [100, 500, 150, 500, 150, 520, 100, 520]
-                }
-              ]
+              "position": [100, 500, 150, 500, 150, 520, 100, 520]
             },
             {
               "page": 0,
               "text": "December 19, 2024",
-              "position": [
-                {
-                  "page": 0,
-                  "vertices": [200, 500, 300, 500, 300, 520, 200, 520]
-                }
-              ]
+              "position": [200, 500, 300, 500, 300, 520, 200, 520]
             },
             {
               "page": 0,
               "text": "Agree to this clause",
-              "position": [
-                {
-                  "page": 0,
-                  "vertices": [100, 600, 200, 600, 200, 620, 100, 620]
-                }
-              ]
+              "position": [100, 600, 200, 600, 200, 620, 100, 620]
             },
             {
               "page": 1,
               "text": "Jane Doe",
-              "position": [
-                {
-                  "page": 1,
-                  "vertices": [100, 300, 150, 300, 150, 320, 100, 320]
-                }
-              ]
+              "position": [100, 300, 150, 300, 150, 320, 100, 320]
             }
           ]
         }

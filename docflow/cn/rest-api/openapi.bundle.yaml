@@ -48,7 +48,7 @@ paths:
                           batch_number:
                             type: string
                             description: 批次编号
-                            example: 202412190001
+                            example: '202412190001'
                           files:
                             type: array
                             items:
@@ -57,11 +57,11 @@ paths:
                                 id:
                                   type: string
                                   description: 文件ID
-                                  example: 202412190001
+                                  example: '202412190001'
                                 task_id:
                                   type: string
                                   description: 任务ID
-                                  example: 1981692246135111700
+                                  example: '1981692246135111680'
                                 name:
                                   type: string
                                   description: 文件名
@@ -225,7 +225,7 @@ paths:
               schema:
                 allOf:
                   - $ref: '#/components/schemas/CodeMessage'
-                  - $ref: '#/components/schemas/TaskProcessResult'
+                  - $ref: '#/components/schemas/FileFetchResult'
   /api/app-api/sip/platform/v2/file/translate:
     post:
       summary: 翻译文件抽取结果
@@ -257,7 +257,11 @@ paths:
   /api/app-api/sip/platform/v2/file/update:
     post:
       summary: 更新文件处理结果
-      description: 更新文件处理结果。通常用于人工审核校对后，上传修改后的key-value，覆盖自动识别的结果。
+      description: |
+        更新文件处理结果。通常用于人工审核校对后，上传修改后的key-value，覆盖自动识别的结果。
+
+        非空且不同于当前译文的 `translated_key` 或 `translated_value` 会被保存。
+        译文省略、留空或未改时，原文未改则保留当前译文，原文改为非空且任务已配置目标语言、未关闭翻译时异步补译改动项。
       operationId: updateFile
       requestBody:
         required: true
@@ -271,11 +275,11 @@ paths:
                   workspace_id:
                     type: string
                     description: 空间ID
-                    example: 1234567890
+                    example: '1234567890'
                   file_id:
                     type: string
                     description: 文件ID
-                    example: 202412190001
+                    example: '202412190001'
                   data:
                     description: |
                       全量更新字段。  
@@ -293,6 +297,7 @@ paths:
                         example:
                           - key: 发票代码
                             value: '3100231130'
+                            translated_key: Invoice Code
                             position:
                               - page: 0
                                 vertices:
@@ -402,11 +407,11 @@ paths:
                                 workspace_id:
                                   type: string
                                   description: 空间ID
-                                  example: 1234567890
+                                  example: '1234567890'
                                 id:
                                   type: string
                                   description: 文件ID
-                                  example: 202412190001
+                                  example: '202412190001'
       x-codeSamples:
         - lang: bash
           label: cURL
@@ -431,7 +436,7 @@ paths:
                 workspace_id:
                   type: string
                   description: 空间ID
-                  example: 1234567890
+                  example: '1234567890'
                 batch_number:
                   type: array
                   items:
@@ -500,11 +505,11 @@ paths:
                 workspace_id:
                   type: string
                   description: 空间ID
-                  example: 1234567890
+                  example: '1234567890'
                 task_id:
                   type: string
                   description: 任务ID
-                  example: 1234567890
+                  example: '1234567890'
                 fields:
                   type: array
                   items:
@@ -563,11 +568,11 @@ paths:
                 workspace_id:
                   type: string
                   description: 空间ID
-                  example: 1234567890
+                  example: '1234567890'
                 task_id:
                   type: string
                   description: 任务ID
-                  example: 1234567890
+                  example: '1234567890'
                 parser_params:
                   $ref: '#/components/schemas/DocumentParserParam'
               required:
@@ -598,11 +603,11 @@ paths:
                 workspace_id:
                   type: string
                   description: 空间ID
-                  example: 1234567890
+                  example: '1234567890'
                 task_id:
                   type: string
                   description: 任务ID
-                  example: 1234567890
+                  example: '1234567890'
                 category:
                   type: string
                   description: |
@@ -636,7 +641,7 @@ paths:
                       crop_child_task_id:
                         type: string
                         description: 多图切分子任务ID
-                        example: 1234567890
+                        example: '1234567890'
                       category:
                         type: string
                         description: 子任务文件类别
@@ -1641,6 +1646,13 @@ paths:
         required: true
         content:
           application/json:
+            example:
+              workspace_id: '1234567890'
+              category_id: '1234567890'
+              tables:
+                - table_id: '1234567890'
+                  collect_from_multi_table: true
+              with_detail: true
             schema:
               type: object
               properties:
@@ -1662,7 +1674,7 @@ paths:
                   type: boolean
                   description: |
                     是否返回完整详情。传 true 时响应返回更新后的每个表格完整信息。
-                    不传或为 false 时 result 为 null。
+                    不传或为 false 时不返回 result。
               required:
                 - workspace_id
                 - category_id
@@ -1672,6 +1684,12 @@ paths:
           description: 批量更新表格成功
           content:
             application/json:
+              example:
+                code: 200
+                msg: Success
+                result:
+                  - table_id: '1234567890'
+                    name: 表格1
               schema:
                 allOf:
                   - $ref: '#/components/schemas/CodeMessage'
@@ -1679,9 +1697,9 @@ paths:
                     properties:
                       result:
                         type: array
-                        description: 更新后的表格列表（with_detail=true 时返回），否则为 null
+                        description: 更新后的表格列表（with_detail=true 时返回）
                         items:
-                          $ref: '#/components/schemas/CategoryTable'
+                          $ref: '#/components/schemas/CategoryTableUpdateDetail'
   /api/app-api/sip/platform/v2/category/tables/delete:
     post:
       summary: 删除文件类别表格
@@ -2130,7 +2148,7 @@ paths:
                         type: object
                         properties:
                           repo_id:
-                            type: integer
+                            type: string
                             description: 审核规则库ID
                             example: '31415926'
   /api/app-api/sip/platform/v2/review/rule_repo/delete:
@@ -2153,10 +2171,10 @@ paths:
                   example: '1234567890'
                 repo_ids:
                   type: array
+                  example: ["31415926"]
                   items:
-                    type: integer
+                    type: string
                     description: 审核规则库ID
-                    example: '31415926'
               required:
                 - workspace_id
                 - repo_ids
@@ -2187,7 +2205,7 @@ paths:
                   description: 空间ID
                   example: '1234567890'
                 repo_id:
-                  type: integer
+                  type: string
                   description: 审核规则库ID
                   example: '31415926'
                 name:
@@ -2319,7 +2337,7 @@ paths:
                   description: 空间ID
                   example: '1234567890'
                 repo_id:
-                  type: integer
+                  type: string
                   description: 审核规则库ID
                   example: '31415926'
                 name:
@@ -2440,7 +2458,7 @@ paths:
                       description: 空间ID
                       example: '1234567890'
                     repo_id:
-                      type: integer
+                      type: string
                       description: 审核规则库ID
                       example: '31415926'
                   required:
@@ -2788,18 +2806,18 @@ paths:
                                               description: 原文内容
                                             vertices:
                                               type: array
+                                              example:
+                                                - 0
+                                                - 0
+                                                - 100
+                                                - 0
+                                                - 100
+                                                - 100
+                                                - 0
+                                                - 100
                                               items:
                                                 type: integer
                                                 description: 原文内容的外接四边形坐标
-                                                example:
-                                                  - 0
-                                                  - 0
-                                                  - 100
-                                                  - 0
-                                                  - 100
-                                                  - 100
-                                                  - 0
-                                                  - 100
                                             file_id:
                                               type: string
                                               description: 文件ID
@@ -3043,6 +3061,11 @@ paths:
         required: true
         content:
           application/json:
+            example:
+              workspace_id: '1234567890'
+              category_id: '1234567890'
+              field_id: '1234567890'
+              with_detail: true
             schema:
               allOf:
                 - $ref: '#/components/schemas/CategoryFieldUpdateItem'
@@ -3077,14 +3100,21 @@ paths:
           description: 成功更新文件类别字段
           content:
             application/json:
+              example:
+                code: 200
+                msg: Success
+                result:
+                  field_id: '1234567890'
+                  name: 发票代码
               schema:
                 allOf:
                   - $ref: '#/components/schemas/CodeMessage'
                   - type: object
                     properties:
                       result:
-                        description: with_detail=true 时返回更新后的字段信息，否则为 null
-                        $ref: '#/components/schemas/CategoryField'
+                        description: with_detail=true 时返回更新后的字段信息，否则不返回
+                        allOf:
+                          - $ref: '#/components/schemas/CategoryFieldUpdateDetail'
   /api/app-api/sip/platform/v2/category/tables/add:
     post:
       summary: 新增单个文件类别表格
@@ -3200,6 +3230,12 @@ paths:
         required: true
         content:
           application/json:
+            example:
+              workspace_id: '1234567890'
+              category_id: '1234567890'
+              table_id: '1234567890'
+              collect_from_multi_table: true
+              with_detail: true
             schema:
               type: object
               properties:
@@ -3256,14 +3292,21 @@ paths:
           description: 成功更新文件类别表格
           content:
             application/json:
+              example:
+                code: 200
+                msg: Success
+                result:
+                  table_id: '1234567890'
+                  name: 表格1
               schema:
                 allOf:
                   - $ref: '#/components/schemas/CodeMessage'
                   - type: object
                     properties:
                       result:
-                        description: with_detail=true 时返回更新后的表格信息，否则为 null
-                        $ref: '#/components/schemas/CategoryTable'
+                        description: with_detail=true 时返回更新后的表格信息，否则不返回
+                        allOf:
+                          - $ref: '#/components/schemas/CategoryTableUpdateDetail'
   /api/app-api/sip/platform/v2/category/sample/upload:
     post:
       summary: 上传单个类别样本
@@ -3375,7 +3418,7 @@ components:
       required: true
       schema:
         type: string
-        example: 1234567890
+        example: '1234567890'
     Category:
       name: category
       in: query
@@ -3394,7 +3437,7 @@ components:
       required: false
       schema:
         type: string
-        example: 202412190001
+        example: '202412190001'
     AutoVerifyVat:
       name: auto_verify_vat
       in: query
@@ -3554,6 +3597,62 @@ components:
       in: header
       name: x-ti-secret-code
   schemas:
+    CategoryTableUpdateDetail:
+      type: object
+      required:
+        - table_id
+      properties:
+        table_id:
+          type: string
+          description: 表格ID
+          example: '1234567890'
+        name:
+          type: string
+          description: 表格名称
+          example: 表格1
+        description:
+          type: string
+          description: 表格描述
+          example: 表格描述
+        prompt:
+          type: string
+          description: 表格语义抽取提示词
+          example: 请抽取每行的品名、数量和金额
+        collect_from_multi_table:
+          type: boolean
+          description: 多表合并
+          example: true
+        extract_model:
+          type: string
+          description: 表格级抽取模型（Auto/Acgpt/Acgpt-VL/DF-M1）
+          example: Acgpt
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoryField'
+    CategoryFieldUpdateDetail:
+      allOf:
+        - $ref: '#/components/schemas/CategoryFieldConfig'
+        - type: object
+          required:
+            - field_id
+          properties:
+            field_id:
+              type: string
+              description: 字段ID
+              example: '1234567890'
+            enabled:
+              $ref: '#/components/schemas/EnabledStatus'
+            extract_model:
+              type: string
+              description: |
+                字段抽取模型
+                - Auto: 智能匹配抽取模型
+                - Acgpt: 速度快，抽取结果稳定
+                - Acgpt-VL: 多模态，适用简单抽取（≤10 页）
+                - DF-M1: 适用复杂文档理解
+                - 表格字段取所属表格的模型，普通字段取字段级配置；历史数据按分类配置推断
+              example: Acgpt
     CodeMessage:
       type: object
       properties:
@@ -3726,7 +3825,7 @@ components:
         angle:
           type: string
           description: 角度
-          example: 0
+          example: '0'
         pos:
           type: array
           description: 坐标
@@ -3833,7 +3932,7 @@ components:
           description: 位置信息
           items:
             type: integer
-          example: 1
+          example: [0, 0, 100, 0, 100, 100, 0, 100]
     HandWritingValue:
       type: object
       properties:
@@ -3851,7 +3950,9 @@ components:
           nullable: true
           description: 手写体文本的翻译结果
         position:
-          $ref: '#/components/schemas/KeyValuePosition'
+          type: array
+          items:
+            type: integer
     Document:
       type: object
       properties:
@@ -3907,11 +4008,11 @@ components:
         id:
           type: string
           description: 文件ID
-          example: 202412190001
+          example: '202412190001'
         task_id:
           type: string
           description: 任务ID
-          example: 202412190001
+          example: '202412190001'
         task_detail_url:
           type: string
           description: 文件子任务详情页URL
@@ -3920,11 +4021,11 @@ components:
         parent_task_id:
           type: string
           description: 父任务ID（不为0时有意义）
-          example: 202412190001
+          example: '202412190001'
         batch_number:
           type: string
           description: 批次编号
-          example: 202412190001
+          example: '202412190001'
         name:
           type: string
           description: 文件名
@@ -4057,7 +4158,7 @@ components:
                   tableType:
                     description: 表格类型， 0， 系统配置， 1 手动添加。
                     type: string
-                    example: 0
+                    example: '0'
                   extractModel:
                     description: 整表抽取模型（实际命中模型），Acgpt / Acgpt-VL / DF-M1
                     type: string
@@ -4116,30 +4217,26 @@ components:
                   page: 0
                   text: 3月1日
                   position:
-                    - page: 0
-                      vertices:
-                        - 0
-                        - 0
-                        - 100
-                        - 0
-                        - 100
-                        - 100
-                        - 0
-                        - 100
+                    - 0
+                    - 0
+                    - 100
+                    - 0
+                    - 100
+                    - 100
+                    - 0
+                    - 100
                 - angel: 0
                   page: 0
                   text: 张三
                   position:
-                    - page: 0
-                      vertices:
-                        - 0
-                        - 0
-                        - 100
-                        - 0
-                        - 100
-                        - 100
-                        - 0
-                        - 100
+                    - 0
+                    - 0
+                    - 100
+                    - 0
+                    - 100
+                    - 100
+                    - 0
+                    - 100
             invoiceVerifyResult:
               description: 发票验真结果
               type: object
@@ -4242,11 +4339,11 @@ components:
                   id:
                     type: string
                     description: 文件ID
-                    example: 202412190001
+                    example: '202412190001'
                   task_id:
                     type: string
                     description: 任务ID
-                    example: 202412190001
+                    example: '202412190001'
                   task_detail_url:
                     type: string
                     description: 文件任务详情页URL
@@ -4255,7 +4352,7 @@ components:
                   batch_number:
                     type: string
                     description: 批次编号
-                    example: 202412190001
+                    example: '202412190001'
                   name:
                     type: string
                     description: 文件名
@@ -4393,7 +4490,7 @@ components:
                             tableType:
                               description: 表格类型， 0， 系统配置， 1 手动添加。
                               type: string
-                              example: 0
+                              example: '0'
                             usePrompt:
                               description: 是否使用语意抽取
                               type: boolean
@@ -4455,30 +4552,26 @@ components:
                             page: 0
                             text: 3月1日
                             position:
-                              - page: 0
-                                vertices:
-                                  - 0
-                                  - 0
-                                  - 100
-                                  - 0
-                                  - 100
-                                  - 100
-                                  - 0
-                                  - 100
+                              - 0
+                              - 0
+                              - 100
+                              - 0
+                              - 100
+                              - 100
+                              - 0
+                              - 100
                           - angel: 0
                             page: 0
                             text: 张三
                             position:
-                              - page: 0
-                                vertices:
-                                  - 0
-                                  - 0
-                                  - 100
-                                  - 0
-                                  - 100
-                                  - 100
-                                  - 0
-                                  - 100
+                              - 0
+                              - 0
+                              - 100
+                              - 0
+                              - 100
+                              - 100
+                              - 0
+                              - 100
                       invoiceVerifyResult:
                         description: 发票验真结果
                         type: object
@@ -5541,4 +5634,648 @@ components:
         - 6
         - 7
         - 8
+    FileFetchResult:
+      type: object
+      properties:
+        result:
+          type: object
+          properties:
+            total:
+              type: integer
+              description: 文件总数
+              example: 100
+            page:
+              type: integer
+              description: 当前页码
+              example: 1
+            page_size:
+              type: integer
+              description: 每页数量
+              example: 20
+            files:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    description: 文件ID
+                    example: '202412190001'
+                  task_id:
+                    type: string
+                    description: 任务ID
+                    example: '202412190001'
+                  task_detail_url:
+                    type: string
+                    description: 文件任务详情页URL
+                  task_type:
+                    $ref: '#/components/schemas/TaskType'
+                  batch_number:
+                    type: string
+                    description: 批次编号
+                    example: '202412190001'
+                  name:
+                    type: string
+                    description: 文件名
+                    example: invoice.pdf
+                  format:
+                    type: string
+                    description: 文件格式
+                  recognition_status:
+                    $ref: '#/components/schemas/RecognitionStatus'
+                  failure_causes:
+                    type: string
+                    description: "任务失败原因。  \n当recognition_status为2时，有此字段。\n"
+                  verification_status:
+                    $ref: '#/components/schemas/VerificationStatus'
+                  category:
+                    type: string
+                    description: 文件类别
+                    example: invoice
+                  pages:
+                    $ref: '#/components/schemas/PagesInfo'
+                  data:
+                    type: object
+                    description: 处理结果。`translated_*` 为译文字段，仅在有译文时有值，原始字段保持不变。
+                    properties:
+                      fields:
+                        description: 字段列表
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/FieldRespKeyValue'
+                        example:
+                          - key: 发票代码
+                            identifier: 发票代码标识
+                            value: '3100231130'
+                            position:
+                              - page: 0
+                                vertices:
+                                  - 0
+                                  - 0
+                                  - 100
+                                  - 0
+                                  - 100
+                                  - 100
+                                  - 0
+                                  - 100
+                          - key: 发票号码
+                            value: '28737000'
+                            identifier: 发票号码标识
+                            position:
+                              - page: 0
+                                vertices:
+                                  - 0
+                                  - 0
+                                  - 100
+                                  - 0
+                                  - 100
+                                  - 100
+                                  - 0
+                                  - 100
+                      items:
+                        description: 表格数据列表
+                        type: array
+                        items:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/KeyValue'
+                        example:
+                          - - key: 货物劳务名称
+                              value: ＊电子计算机＊微型计算机主机
+                              position:
+                                - page: 0
+                                  vertices:
+                                    - 0
+                                    - 0
+                                    - 100
+                                    - 0
+                                    - 100
+                                    - 100
+                                    - 0
+                                    - 100
+                            - key: 规格型号
+                              value: DMS-SC68
+                              position:
+                                - page: 0
+                                  vertices:
+                                    - 0
+                                    - 0
+                                    - 100
+                                    - 0
+                                    - 100
+                                    - 100
+                                    - 0
+                                    - 100
+                          - - key: 货物劳务名称
+                              value: ＊机械计算机＊巨型计算机主机
+                              position:
+                                - page: 0
+                                  vertices:
+                                    - 0
+                                    - 0
+                                    - 100
+                                    - 0
+                                    - 100
+                                    - 100
+                                    - 0
+                                    - 100
+                            - key: 规格型号
+                              value: AN/FSQ-7
+                              position:
+                                - page: 0
+                                  vertices:
+                                    - 0
+                                    - 0
+                                    - 100
+                                    - 0
+                                    - 100
+                                    - 100
+                                    - 0
+                                    - 100
+                      tables:
+                        description: 全部表格数据列表（含系统表格和手动配置表格）
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            tableName:
+                              description: 表格名称
+                              type: string
+                              example: table1
+                            translated_table_name:
+                              description: 表格名称的翻译结果
+                              type: string
+                              nullable: true
+                            tableType:
+                              description: 表格类型， 0， 系统配置， 1 手动添加。
+                              type: string
+                              example: '0'
+                            usePrompt:
+                              description: 是否使用语意抽取
+                              type: boolean
+                            extractModel:
+                              description: 整表抽取模型（实际命中模型），Acgpt / Acgpt-VL / DF-M1
+                              type: string
+                            configModel:
+                              description: 整表配置模型（配置值），Auto / Acgpt / Acgpt-VL / DF-M1；存量未配置为 null
+                              type: string
+                            items:
+                              type: array
+                              items:
+                                type: array
+                                items:
+                                  $ref: '#/components/schemas/CommonFieldDetailRespVO'
+                      stamps:
+                        description: 印章信息
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/FileFetchStampValue'
+                        example:
+                          - angle: 0
+                            page: 0
+                            text: 全国统一发票监制章
+                            type: 其他
+                            color: 红色
+                            shape: 椭圆章
+                            position:
+                              - 0
+                              - 0
+                              - 100
+                              - 0
+                              - 100
+                              - 100
+                              - 0
+                              - 100
+                          - angle: 0
+                            page: 0
+                            text: 税务局章
+                            type: 其他
+                            color: 红色
+                            shape: 椭圆章
+                            position:
+                              - 0
+                              - 0
+                              - 100
+                              - 0
+                              - 100
+                              - 100
+                              - 0
+                              - 100
+                      handwritings:
+                        description: 手写体信息
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/FileFetchHandWritingValue'
+                        example:
+                          - angle: 0
+                            page: 0
+                            text: 3月1日
+                            position:
+                              - 0
+                              - 0
+                              - 100
+                              - 0
+                              - 100
+                              - 100
+                              - 0
+                              - 100
+                          - angle: 0
+                            page: 0
+                            text: 张三
+                            position:
+                              - 0
+                              - 0
+                              - 100
+                              - 0
+                              - 100
+                              - 100
+                              - 0
+                              - 100
+                      invoiceVerifyResult:
+                        description: 发票验真结果
+                        type: object
+                        properties:
+                          invoiceVerifyStatus:
+                            type: integer
+                            description: 发票验真是否成功(0:否,1:是, null:未验真)
+                            example: 0
+                          invoiceVerifyErrorCode:
+                            type: integer
+                            description: 发票验真错误码
+                            example: 0
+                          invoiceVerifyCanRetry:
+                            type: integer
+                            description: 发票验真是否可以重试/发起(0:否,1:是)
+                            example: 0
+                          invoiceVerifyFailMsg:
+                            type: string
+                            description: 发票验真失败原因
+                            example: 超过当天次数上限
+                  document:
+                    $ref: '#/components/schemas/Document'
+                  child_files:
+                    description: 子任务信息
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/FileFetchSubFileDetailInfo'
+                  duration_ms:
+                    type: integer
+                    description: '任务处理时间，单位：毫秒
+
+                      计算的是从任务开始至完成(成功或失败)的时间，不包括排队等待时间。
+
+                      '
+                    example: 10000
+                  total_page_num:
+                    type: integer
+                    description: 当前文件总页数
+                    example: 10
+                  parser_params:
+                    description: 文件解析参数配置
+                    allOf:
+                      - $ref: '#/components/schemas/DocumentParserParam'
+                required:
+                  - id
+                  - name
+                  - format
+                  - recognition_status
+                  - verification_status
+                  - category
+    FileFetchSubFileDetailInfo:
+      type: object
+      properties:
+        id:
+          type: string
+          description: 文件ID
+          example: '202412190001'
+        task_id:
+          type: string
+          description: 任务ID
+          example: '202412190001'
+        task_detail_url:
+          type: string
+          description: 文件子任务详情页URL
+        task_type:
+          $ref: '#/components/schemas/TaskType'
+        parent_task_id:
+          type: string
+          description: 父任务ID（不为0时有意义）
+          example: '202412190001'
+        batch_number:
+          type: string
+          description: 批次编号
+          example: '202412190001'
+        name:
+          type: string
+          description: 文件名
+          example: invoice.pdf
+        format:
+          type: string
+          description: 文件格式
+        recognition_status:
+          $ref: '#/components/schemas/RecognitionStatus'
+        verification_status:
+          $ref: '#/components/schemas/VerificationStatus'
+        category:
+          type: string
+          description: 文件类别
+          example: invoice
+        pages:
+          $ref: '#/components/schemas/PagesInfo'
+        data:
+          type: object
+          description: 处理结果。`translated_*` 为译文字段，仅在有译文时有值，原始字段保持不变。
+          properties:
+            fields:
+              description: 字段列表
+              type: array
+              items:
+                $ref: '#/components/schemas/FieldRespKeyValue'
+              example:
+                - key: 发票代码
+                  identifier: 发票代码标识
+                  value: '3100231130'
+                  position:
+                    - page: 0
+                      vertices:
+                        - 0
+                        - 0
+                        - 100
+                        - 0
+                        - 100
+                        - 100
+                        - 0
+                        - 100
+                - key: 发票号码
+                  identifier: 发票号码标识
+                  value: '28737000'
+                  position:
+                    - page: 0
+                      vertices:
+                        - 0
+                        - 0
+                        - 100
+                        - 0
+                        - 100
+                        - 100
+                        - 0
+                        - 100
+            items:
+              description: 表格数据列表
+              type: array
+              items:
+                type: array
+                items:
+                  $ref: '#/components/schemas/KeyValue'
+              example:
+                - - key: 货物劳务名称
+                    value: ＊电子计算机＊微型计算机主机
+                    position:
+                      - page: 0
+                        vertices:
+                          - 0
+                          - 0
+                          - 100
+                          - 0
+                          - 100
+                          - 100
+                          - 0
+                          - 100
+                  - key: 规格型号
+                    value: DMS-SC68
+                    position:
+                      - page: 0
+                        vertices:
+                          - 0
+                          - 0
+                          - 100
+                          - 0
+                          - 100
+                          - 100
+                          - 0
+                          - 100
+                - - key: 货物劳务名称
+                    value: ＊机械计算机＊巨型计算机主机
+                    position:
+                      - page: 0
+                        vertices:
+                          - 0
+                          - 0
+                          - 100
+                          - 0
+                          - 100
+                          - 100
+                          - 0
+                          - 100
+                  - key: 规格型号
+                    value: AN/FSQ-7
+                    position:
+                      - page: 0
+                        vertices:
+                          - 0
+                          - 0
+                          - 100
+                          - 0
+                          - 100
+                          - 100
+                          - 0
+                          - 100
+            tables:
+              description: 全部表格数据列表（含系统表格和手动配置表格）
+              type: array
+              items:
+                type: object
+                properties:
+                  tableName:
+                    description: 表格名称
+                    type: string
+                    example: table1
+                  translated_table_name:
+                    description: 表格名称的翻译结果
+                    type: string
+                    nullable: true
+                  tableType:
+                    description: 表格类型， 0， 系统配置， 1 手动添加。
+                    type: string
+                    example: '0'
+                  extractModel:
+                    description: 整表抽取模型（实际命中模型），Acgpt / Acgpt-VL / DF-M1
+                    type: string
+                  configModel:
+                    description: 整表配置模型（配置值），Auto / Acgpt / Acgpt-VL / DF-M1；存量未配置为 null
+                    type: string
+                  items:
+                    type: array
+                    items:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/CommonFieldDetailRespVO'
+            stamps:
+              description: 印章信息
+              type: array
+              items:
+                $ref: '#/components/schemas/FileFetchStampValue'
+              example:
+                - angle: 0
+                  page: 0
+                  text: 全国统一发票监制章
+                  type: 其他
+                  color: 红色
+                  shape: 椭圆章
+                  position:
+                    - 0
+                    - 0
+                    - 100
+                    - 0
+                    - 100
+                    - 100
+                    - 0
+                    - 100
+                - angle: 0
+                  page: 0
+                  text: 税务局章
+                  type: 其他
+                  color: 红色
+                  shape: 椭圆章
+                  position:
+                    - 0
+                    - 0
+                    - 100
+                    - 0
+                    - 100
+                    - 100
+                    - 0
+                    - 100
+            handwritings:
+              description: 手写体信息
+              type: array
+              items:
+                $ref: '#/components/schemas/FileFetchHandWritingValue'
+              example:
+                - angle: 0
+                  page: 0
+                  text: 3月1日
+                  position:
+                    - 0
+                    - 0
+                    - 100
+                    - 0
+                    - 100
+                    - 100
+                    - 0
+                    - 100
+                - angle: 0
+                  page: 0
+                  text: 张三
+                  position:
+                    - 0
+                    - 0
+                    - 100
+                    - 0
+                    - 100
+                    - 100
+                    - 0
+                    - 100
+            invoiceVerifyResult:
+              description: 发票验真结果
+              type: object
+              properties:
+                invoiceVerifyStatus:
+                  type: integer
+                  description: 发票验真是否成功(0:否,1:是, null:未验真)
+                  example: 0
+                invoiceVerifyErrorCode:
+                  type: integer
+                  description: 发票验真错误码
+                  example: 0
+                invoiceVerifyCanRetry:
+                  type: integer
+                  description: 发票验真是否可以重试/发起(0:否,1:是)
+                  example: 0
+                invoiceVerifyFailMsg:
+                  type: string
+                  description: 发票验真失败原因
+                  example: 超过当天次数上限
+        document:
+          $ref: '#/components/schemas/Document'
+        from_parent_position_list:
+          type: array
+          description: 切图结果在原文件中的坐标位置
+          items:
+            type: integer
+            description: 位置信息
+            example: 1
+        crop_info:
+          $ref: '#/components/schemas/TaskCropResult'
+    FileFetchStampValue:
+      type: object
+      properties:
+        angle:
+          type: integer
+          description: 角度
+        page:
+          type: integer
+          description: 页码
+        text:
+          type: string
+          description: 印章文本内容
+        type:
+          type: string
+          description: 印章类型
+        color:
+          type: string
+          description: 印章颜色
+        shape:
+          type: string
+          description: 印章形状
+        translated_text:
+          type: string
+          nullable: true
+          description: 印章文本的翻译结果
+        translated_type:
+          type: string
+          nullable: true
+          description: 印章类型的翻译结果
+        translated_color:
+          type: string
+          nullable: true
+          description: 印章颜色的翻译结果
+        translated_shape:
+          type: string
+          nullable: true
+          description: 印章形状的翻译结果
+        position:
+          type: array
+          description: 位置信息
+          items:
+            type: integer
+          example:
+            - 0
+            - 0
+            - 100
+            - 0
+            - 100
+            - 100
+            - 0
+            - 100
+    FileFetchHandWritingValue:
+      type: object
+      properties:
+        angle:
+          type: integer
+          description: 角度
+        page:
+          type: integer
+          description: 页码
+        text:
+          type: string
+          description: 印章文本内容
+        translated_text:
+          type: string
+          nullable: true
+          description: 手写体文本的翻译结果
+        position:
+          type: array
+          items:
+            type: integer
 x-codeSamples: custom

@@ -11,7 +11,7 @@ description: "详细说明文档抽取中的手写信息结构和处理方法"
 
 - `page`: 手写内容所在页码（从0开始）
 - `text`: 识别出的手写文字内容
-- `position[]`: 手写内容在文档中的位置坐标信息
+- `position`: 8 个整数组成的坐标数组，依次为左上、右上、右下、左下四个顶点的 `x`、`y`。
 
 ### 手写信息数据结构
 
@@ -19,32 +19,14 @@ description: "详细说明文档抽取中的手写信息结构和处理方法"
 {
   "page": 0,           // 页码
   "text": "3月1日",    // 手写文字内容
-  "position": [
-    {
-      "page": 0,       // 页码
-      "vertices": [    // 四个顶点的坐标 [x1,y1,x2,y2,x3,y3,x4,y4]
-        100, 200,      // 左上角
-        200, 200,      // 右上角
-        200, 250,      // 右下角
-        100, 250       // 左下角
-      ]
-    }
-  ]
+  "position": [100, 200, 200, 200, 200, 250, 100, 250]
 }
 ```
 
 ### 位置坐标结构
 
 ```json
-{
-  "page": 0,           // 页码（从0开始）
-  "vertices": [        // 四个顶点的坐标 [x1,y1,x2,y2,x3,y3,x4,y4]
-    100, 200,          // 左上角
-    200, 200,          // 右上角
-    200, 250,          // 右下角
-    100, 250           // 左下角
-  ]
-}
+[100, 200, 200, 200, 200, 250, 100, 250]
 ```
 
 详细的坐标说明请参考[坐标系](../03-parse/coordinate.mdx)文档。
@@ -95,17 +77,15 @@ def extract_handwritings(workspace_id, batch_number, app_id, secret_code):
             for i, handwriting in enumerate(handwritings):
                 page = handwriting.get("page", 0)
                 text = handwriting.get("text", "")
-                positions = handwriting.get("position", [])
+                position = handwriting.get("position", [])
                 
                 print(f"\n手写项 {i+1}:")
                 print(f"  页码: 第{page+1}页")
                 print(f"  内容: {text}")
                 
                 # 显示位置信息
-                for j, pos in enumerate(positions):
-                    pos_page = pos.get("page", 0)
-                    vertices = pos.get("vertices", [])
-                    print(f"  位置 {j+1} (第{pos_page+1}页): {vertices}")
+                if position:
+                    print(f"  位置坐标: {position}")
         else:
             print("未找到手写信息")
     
@@ -139,42 +119,22 @@ if __name__ == "__main__":
             {
               "page": 0,
               "text": "张三",
-              "position": [
-                {
-                  "page": 0,
-                  "vertices": [100, 500, 150, 500, 150, 520, 100, 520]
-                }
-              ]
+              "position": [100, 500, 150, 500, 150, 520, 100, 520]
             },
             {
               "page": 0,
               "text": "2024年12月19日",
-              "position": [
-                {
-                  "page": 0,
-                  "vertices": [200, 500, 300, 500, 300, 520, 200, 520]
-                }
-              ]
+              "position": [200, 500, 300, 500, 300, 520, 200, 520]
             },
             {
               "page": 0,
               "text": "同意此条款",
-              "position": [
-                {
-                  "page": 0,
-                  "vertices": [100, 600, 200, 600, 200, 620, 100, 620]
-                }
-              ]
+              "position": [100, 600, 200, 600, 200, 620, 100, 620]
             },
             {
               "page": 1,
               "text": "李四",
-              "position": [
-                {
-                  "page": 1,
-                  "vertices": [100, 300, 150, 300, 150, 320, 100, 320]
-                }
-              ]
+              "position": [100, 300, 150, 300, 150, 320, 100, 320]
             }
           ]
         }

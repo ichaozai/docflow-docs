@@ -742,6 +742,11 @@
       required: true
       content:
         application/json:
+          example:
+            workspace_id: '1234567890'
+            category_id: '1234567890'
+            field_id: '1234567890'
+            with_detail: true
           schema:
             allOf:
               - $ref: '../components/schemas/categories.yaml#/CategoryFieldUpdateItem'
@@ -776,8 +781,19 @@
         description: Successfully updated file category field
         content:
           application/json:
+            example:
+              code: 200
+              msg: Success
+              result:
+                field_id: '1234567890'
+                name: Invoice Code
             schema:
-              $ref: '../components/schemas/common.yaml#/CodeMessage'
+              allOf:
+                - $ref: '../components/schemas/common.yaml#/CodeMessage'
+                - type: object
+                  properties:
+                    result:
+                      $ref: '../components/schemas/categories.yaml#/CategoryFieldUpdateDetail'
 
 # Category table endpoints
 /api/app-api/sip/platform/v2/category/tables/list:
@@ -926,6 +942,13 @@
       required: true
       content:
         application/json:
+          example:
+            workspace_id: '1234567890'
+            category_id: '1234567890'
+            tables:
+              - table_id: '1234567890'
+                collect_from_multi_table: true
+            with_detail: true
           schema:
             type: object
             properties:
@@ -943,6 +966,8 @@
                 items:
                   $ref: '../components/schemas/categories.yaml#/CategoryTableUpdateItem'
                 minItems: 1
+              with_detail:
+                type: boolean
             required:
               - workspace_id
               - category_id
@@ -952,8 +977,21 @@
         description: Successfully updated tables
         content:
           application/json:
+            example:
+              code: 200
+              msg: Success
+              result:
+                - table_id: '1234567890'
+                  name: Table 1
             schema:
-              $ref: '../components/schemas/common.yaml#/CodeMessage'
+              allOf:
+                - $ref: '../components/schemas/common.yaml#/CodeMessage'
+                - type: object
+                  properties:
+                    result:
+                      type: array
+                      items:
+                        $ref: '../components/schemas/categories.yaml#/CategoryTableUpdateDetail'
 
 /api/app-api/sip/platform/v2/category/tables/delete:
   post:
@@ -1112,6 +1150,12 @@
       required: true
       content:
         application/json:
+          example:
+            workspace_id: '1234567890'
+            category_id: '1234567890'
+            table_id: '1234567890'
+            collect_from_multi_table: true
+            with_detail: true
           schema:
             type: object
             properties:
@@ -1168,8 +1212,19 @@
         description: Successfully updated file category table
         content:
           application/json:
+            example:
+              code: 200
+              msg: Success
+              result:
+                table_id: '1234567890'
+                name: Table 1
             schema:
-              $ref: '../components/schemas/common.yaml#/CodeMessage'
+              allOf:
+                - $ref: '../components/schemas/common.yaml#/CodeMessage'
+                - type: object
+                  properties:
+                    result:
+                      $ref: '../components/schemas/categories.yaml#/CategoryTableUpdateDetail'
 
 # Category sample endpoints
 /api/app-api/sip/platform/v2/category/sample/upload:

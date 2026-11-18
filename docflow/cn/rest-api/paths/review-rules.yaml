@@ -38,7 +38,7 @@
                       type: object
                       properties:
                         repo_id:
-                          type: integer
+                          type: string
                           description: 审核规则库ID
                           example: "31415926"
 
@@ -62,10 +62,10 @@
                 example: "1234567890"
               repo_ids:
                 type: array
+                example: ["31415926"]
                 items:
-                  type: integer
+                  type: string
                   description: 审核规则库ID
-                  example: "31415926"
             required:
               - workspace_id
               - repo_ids
@@ -97,7 +97,7 @@
                 description: 空间ID
                 example: "1234567890"
               repo_id:
-                type: integer
+                type: string
                 description: 审核规则库ID
                 example: "31415926"
               name:
@@ -136,7 +136,7 @@
                 description: 空间ID
                 example: "1234567890"
               repo_id:
-                type: integer
+                type: string
                 description: 审核规则库ID
                 example: "31415926"
               name:
@@ -260,7 +260,7 @@
                     description: 空间ID
                     example: "1234567890"
                   repo_id:
-                    type: integer
+                    type: string
                     description: 审核规则库ID
                     example: "31415926"
                 required:

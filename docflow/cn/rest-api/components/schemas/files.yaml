@@ -30,7 +30,7 @@ TaskProcessResult:
   properties:
     result:
       type: object
-      properties:
+      properties: &taskResultProperties
         total:
           type: integer
           description: 文件总数
@@ -45,17 +45,17 @@ TaskProcessResult:
           example: 20
         files:
           type: array
-          items:
+          items: &taskResultFile
             type: object
-            properties:
+            properties: &taskResultFileProperties
               id:
                 type: string
                 description: 文件ID
-                example: 202412190001
+                example: "202412190001"
               task_id:
                 type: string
                 description: 任务ID
-                example: 202412190001
+                example: "202412190001"
               task_detail_url:
                 type: string
                 description: 文件任务详情页URL
@@ -64,7 +64,7 @@ TaskProcessResult:
               batch_number:
                 type: string
                 description: 批次编号
-                example: 202412190001
+                example: "202412190001"
               name:
                 type: string
                 description: 文件名
@@ -87,10 +87,10 @@ TaskProcessResult:
                 example: invoice
               pages:
                 $ref: '#/PagesInfo'
-              data:
+              data: &taskResultFileData
                 type: object
                 description: 处理结果。`translated_*` 为译文字段，仅在有译文时有值，原始字段保持不变。
-                properties:
+                properties: &taskResultFileDataProperties
                   fields:
                     description: 字段列表
                     type: array
@@ -154,7 +154,7 @@ TaskProcessResult:
                         tableType:
                           description: 表格类型， 0， 系统配置， 1 手动添加。
                           type: string
-                          example: 0
+                          example: "0"
                         usePrompt:
                           description: 是否使用语意抽取
                           type: boolean
@@ -199,15 +199,11 @@ TaskProcessResult:
                       - angel: 0
                         page: 0
                         text: 3月1日
-                        position:
-                          - page: 0
-                            vertices: [ 0, 0, 100, 0, 100, 100, 0, 100 ]
+                        position: [ 0, 0, 100, 0, 100, 100, 0, 100 ]
                       - angel: 0
                         page: 0
                         text: 张三
-                        position:
-                          - page: 0
-                            vertices: [ 0, 0, 100, 0, 100, 100, 0, 100 ]
+                        position: [ 0, 0, 100, 0, 100, 100, 0, 100 ]
                   invoiceVerifyResult:
                     description: 发票验真结果
                     type: object
@@ -353,7 +349,7 @@ StampValue:
       description: 位置信息
       items:
         type: integer
-      example: 1
+      example: [0, 0, 100, 0, 100, 100, 0, 100]
 
 HandWritingValue:
   type: object
@@ -372,7 +368,9 @@ HandWritingValue:
       nullable: true
       description: 手写体文本的翻译结果
     position:
-      $ref: "#/KeyValuePosition"
+      type: array
+      items:
+        type: integer
 
 KeyValuePosition:
   description: 字段值的位置。字段值可能跨页或跨行，因此用数组展示。
@@ -481,17 +479,17 @@ CommonFieldDetailRespVO:
       description: 置信度分值，取值范围 0~1
       example: 0.95
 
-SubFileDetailInfo:
+SubFileDetailInfo: &subFileDetailInfo
   type: object
-  properties:
+  properties: &subFileDetailProperties
     id:
       type: string
       description: 文件ID
-      example: 202412190001
+      example: "202412190001"
     task_id:
       type: string
       description: 任务ID
-      example: 202412190001
+      example: "202412190001"
     task_detail_url:
       type: string
       description: 文件子任务详情页URL
@@ -500,11 +498,11 @@ SubFileDetailInfo:
     parent_task_id:
       type: string
       description: 父任务ID（不为0时有意义）
-      example: 202412190001
+      example: "202412190001"
     batch_number:
       type: string
       description: 批次编号
-      example: 202412190001
+      example: "202412190001"
     name:
       type: string
       description: 文件名
@@ -522,10 +520,10 @@ SubFileDetailInfo:
       example: invoice
     pages:
       $ref: '#/PagesInfo'
-    data:
+    data: &subFileData
       type: object
       description: 处理结果。`translated_*` 为译文字段，仅在有译文时有值，原始字段保持不变。
-      properties:
+      properties: &subFileDataProperties
         fields:
           description: 字段列表
           type: array
@@ -589,7 +587,7 @@ SubFileDetailInfo:
               tableType:
                 description: 表格类型， 0， 系统配置， 1 手动添加。
                 type: string
-                example: 0
+                example: "0"
               extractModel:
                 description: 整表抽取模型（实际命中模型），Acgpt / Acgpt-VL / DF-M1
                 type: string
@@ -631,15 +629,11 @@ SubFileDetailInfo:
             - angel: 0
               page: 0
               text: 3月1日
-              position:
-                - page: 0
-                  vertices: [ 0, 0, 100, 0, 100, 100, 0, 100 ]
+              position: [ 0, 0, 100, 0, 100, 100, 0, 100 ]
             - angel: 0
               page: 0
               text: 张三
-              position:
-                - page: 0
-                  vertices: [ 0, 0, 100, 0, 100, 100, 0, 100 ]
+              position: [ 0, 0, 100, 0, 100, 100, 0, 100 ]
         invoiceVerifyResult:
           description: 发票验真结果
           type: object
@@ -672,13 +666,147 @@ SubFileDetailInfo:
     crop_info:
       $ref: '#/TaskCropResult'
 
+# 文件查询的印章和手写体响应使用标准角度字段。
+FileFetchResult:
+  type: object
+  properties:
+    result:
+      type: object
+      properties:
+        <<: *taskResultProperties
+        files:
+          type: array
+          items:
+            <<: *taskResultFile
+            properties:
+              <<: *taskResultFileProperties
+              data:
+                <<: *taskResultFileData
+                properties:
+                  <<: *taskResultFileDataProperties
+                  stamps: &fetchStamps
+                    description: 印章信息
+                    type: array
+                    items:
+                      $ref: '#/FileFetchStampValue'
+                    example:
+                      - angle: 0
+                        page: 0
+                        text: 全国统一发票监制章
+                        type: 其他
+                        color: 红色
+                        shape: 椭圆章
+                        position: [ 0, 0, 100, 0, 100, 100, 0, 100 ]
+                      - angle: 0
+                        page: 0
+                        text: 税务局章
+                        type: 其他
+                        color: 红色
+                        shape: 椭圆章
+                        position: [ 0, 0, 100, 0, 100, 100, 0, 100 ]
+                  handwritings: &fetchHandWritings
+                    description: 手写体信息
+                    type: array
+                    items:
+                      $ref: '#/FileFetchHandWritingValue'
+                    example:
+                      - angle: 0
+                        page: 0
+                        text: 3月1日
+                        position: [ 0, 0, 100, 0, 100, 100, 0, 100 ]
+                      - angle: 0
+                        page: 0
+                        text: 张三
+                        position: [ 0, 0, 100, 0, 100, 100, 0, 100 ]
+              child_files:
+                description: 子任务信息
+                type: array
+                items:
+                  $ref: '#/FileFetchSubFileDetailInfo'
+
+FileFetchSubFileDetailInfo:
+  <<: *subFileDetailInfo
+  properties:
+    <<: *subFileDetailProperties
+    data:
+      <<: *subFileData
+      properties:
+        <<: *subFileDataProperties
+        stamps: *fetchStamps
+        handwritings: *fetchHandWritings
+
+FileFetchStampValue:
+  type: object
+  properties:
+    angle:
+      type: integer
+      description: 角度
+    page:
+      type: integer
+      description: 页码
+    text:
+      type: string
+      description: 印章文本内容
+    type:
+      type: string
+      description: 印章类型
+    color:
+      type: string
+      description: 印章颜色
+    shape:
+      type: string
+      description: 印章形状
+    translated_text:
+      type: string
+      nullable: true
+      description: 印章文本的翻译结果
+    translated_type:
+      type: string
+      nullable: true
+      description: 印章类型的翻译结果
+    translated_color:
+      type: string
+      nullable: true
+      description: 印章颜色的翻译结果
+    translated_shape:
+      type: string
+      nullable: true
+      description: 印章形状的翻译结果
+    position:
+      type: array
+      description: 位置信息
+      items:
+        type: integer
+      example: [0, 0, 100, 0, 100, 100, 0, 100]
+
+FileFetchHandWritingValue:
+  type: object
+  properties:
+    angle:
+      type: integer
+      description: 角度
+    page:
+      type: integer
+      description: 页码
+    text:
+      type: string
+      description: 印章文本内容
+    translated_text:
+      type: string
+      nullable: true
+      description: 手写体文本的翻译结果
+    position:
+      type: array
+      items:
+        type: integer
+
 TextInLines:
   type: object
   properties:
     angle:
       type: string
       description: 角度
-      example: 0
+      example: "0"
     pos:
       type: array
       description: 坐标

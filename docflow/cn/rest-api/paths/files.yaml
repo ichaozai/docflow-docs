@@ -37,7 +37,7 @@
                       batch_number:
                         type: string
                         description: 批次编号
-                        example: 202412190001
+                        example: "202412190001"
                       files:
                         type: array   
                         items:
@@ -46,11 +46,11 @@
                             id:
                               type: string
                               description: 文件ID
-                              example: 202412190001
+                              example: "202412190001"
                             task_id:
                               type: string
                               description: 任务ID
-                              example: 1981692246135111680
+                              example: "1981692246135111680"
                             name:
                               type: string
                               description: 文件名
@@ -216,7 +216,7 @@
             schema:
               allOf:
               - $ref: '../components/schemas/common.yaml#/CodeMessage'
-              - $ref: '../components/schemas/files.yaml#/TaskProcessResult'
+              - $ref: '../components/schemas/files.yaml#/FileFetchResult'
 
 /api/app-api/sip/platform/v2/file/translate:
   post:
@@ -262,7 +262,7 @@
               workspace_id:
                 type: string
                 description: 空间ID
-                example: 1234567890
+                example: "1234567890"
               batch_number:
                 type: array
                 items:
@@ -312,7 +312,11 @@
 /api/app-api/sip/platform/v2/file/update:
   post:
     summary: 更新文件处理结果
-    description: 更新文件处理结果。通常用于人工审核校对后，上传修改后的key-value，覆盖自动识别的结果。
+    description: |
+      更新文件处理结果。通常用于人工审核校对后，上传修改后的key-value，覆盖自动识别的结果。
+
+      非空且不同于当前译文的 `translated_key` 或 `translated_value` 会被保存。
+      译文省略、留空或未改时，原文未改则保留当前译文，原文改为非空且任务已配置目标语言、未关闭翻译时异步补译改动项。
     operationId: updateFile
     requestBody:
       required: true
@@ -326,11 +330,11 @@
                 workspace_id:
                   type: string
                   description: 空间ID
-                  example: 1234567890
+                  example: "1234567890"
                 file_id:
                   type: string
                   description: 文件ID
-                  example: 202412190001
+                  example: "202412190001"
                 data:
                   description: |
                     全量更新字段。  
@@ -348,6 +352,7 @@
                       example:
                       - key: 发票代码
                         value: "3100231130"
+                        translated_key: "Invoice Code"
                         position:
                         - page: 0
                           vertices: [0, 0, 100, 0, 100, 100, 0, 100]
@@ -409,11 +414,11 @@
                             workspace_id:
                               type: string
                               description: 空间ID
-                              example: 1234567890
+                              example: "1234567890"
                             id:
                               type: string
                               description: 文件ID
-                              example: 202412190001
+                              example: "202412190001"
     x-codeSamples:
       - lang: 'bash'
         label: cURL
@@ -441,11 +446,11 @@
               workspace_id:
                 type: string
                 description: 空间ID
-                example: 1234567890
+                example: "1234567890"
               task_id:
                 type: string
                 description: 任务ID
-                example: 1234567890
+                example: "1234567890"
               category:
                 type: string
                 description: |
@@ -477,7 +482,7 @@
                     crop_child_task_id:
                       type: string
                       description: 多图切分子任务ID
-                      example: 1234567890
+                      example: "1234567890"
                     category:
                       type: string
                       description: 子任务文件类别
@@ -509,11 +514,11 @@
               workspace_id:
                 type: string
                 description: 空间ID
-                example: 1234567890
+                example: "1234567890"
               task_id:
                 type: string
                 description: 任务ID
-                example: 1234567890
+                example: "1234567890"
               parser_params:
                 $ref: '../components/schemas/files.yaml#/DocumentParserParam'
             required:
@@ -545,11 +550,11 @@
               workspace_id:
                 type: string
                 description: 空间ID
-                example: 1234567890
+                example: "1234567890"
               task_id:
                 type: string
                 description: 任务ID
-                example: 1234567890
+                example: "1234567890"
               fields:
                 type: array
                 items:

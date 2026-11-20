@@ -4,6 +4,32 @@ sidebarTitle: "更新日志"
 description: "DocFlow API 文档更新记录"
 ---
 
+## 2026-11-18
+
+### API
+
+- 更新 `GET /api/app-api/sip/platform/v2/file/fetch` 的返回说明。印章和手写的角度字段统一使用 `angle`。手写 `position` 为包含 8 个整数的数组，页码 `page` 与其同级。
+- 补充 `POST /api/app-api/sip/platform/v2/file/update` 的译文更新说明。非空白且与当前译文不同的 `translated_key` 或 `translated_value` 会保存。译文省略、为空白或未改时，原文不变则保留现有译文，原文有改动且非空时则在任务配置了目标语言且未关闭翻译的情况下异步补译。
+- 修正单字段、单表和批量表更新接口的请求与响应示例。请求传入 `with_detail: true` 时，详情中的 ID 使用 `field_id` 或 `table_id`，批量表更新返回详情数组。
+- 对齐审核规则库的 ID 类型，`repo_id` 为字符串，`repo_ids` 为字符串数组。修正文件 ID、表格类型、文本行角度、印章坐标和审核坐标的示例。
+
+### Guides
+
+- [手写信息](/docflow/cn/06-extract/handwritings)和[文档抽取快速启动](/docflow/cn/06-extract/quickstart)采用实际返回的手写坐标格式，并更新手写信息指南中的 Python 读取示例。
+
+## 2026-11-05
+
+### Guides
+
+- 修复文档解析、解析结果可视化、文件拆分和中文审核场景指南中的示例文件链接。
+
+## 2026-10-21
+
+### API
+
+- 整理 `GET /api/app-api/sip/platform/v2/file/fetch` 的结果字段说明，明确 `translated_*` 字段仅在有对应译文时有值，原始字段仍保留。
+- 更新 `POST /api/app-api/sip/platform/v2/file/translate` 的语言参数说明。省略 `source_language` 或传入空字符串时自动检测源语言。指定源语言时，须与目标语言不同。中文目标语言使用 `zh-CN`（简体）或 `zh-TW`（繁体）。
+
 ## 2026-10-10
 
 ### API

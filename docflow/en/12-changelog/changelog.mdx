@@ -4,6 +4,32 @@ sidebarTitle: "Changelog"
 description: "DocFlow API documentation changelog"
 ---
 
+## 2026-11-18
+
+### API
+
+- Updated the response reference for `GET /api/app-api/sip/platform/v2/file/fetch`. The angle field for stamps and handwriting is documented as `angle`. Handwriting `position` is an array of eight integers, and `page` is a sibling field.
+- Clarified translation updates in `POST /api/app-api/sip/platform/v2/file/update`. Nonblank `translated_key` or `translated_value` values that differ from the current translations are saved. If a translation is omitted, blank, or unchanged, the API keeps the existing translation for unchanged source text and asynchronously translates changed, nonblank source text when the task has a target language and translation is enabled.
+- Corrected the request and response examples for single-field, single-table, and batch table updates. With `with_detail: true`, the returned details use `field_id` or `table_id`, and a batch table update returns an array of details.
+- Aligned review rule repository ID types. `repo_id` is a string and `repo_ids` is an array of strings. Corrected examples for file IDs, table types, text-line angles, stamp coordinates, and review coordinates.
+
+### Guides
+
+- Updated [Handwriting Information](/docflow/en/06-extract/handwritings) and the [Document Extraction Quickstart](/docflow/en/06-extract/quickstart) to use the returned handwriting coordinate format. Updated the Python reading example in the handwriting guide.
+
+## 2026-11-05
+
+### Guides
+
+- Fixed sample file links in the document parsing, result visualization, document splitting, and Chinese-language review guides.
+
+## 2026-10-21
+
+### API
+
+- Updated the result field descriptions for `GET /api/app-api/sip/platform/v2/file/fetch`. The `translated_*` fields have values when corresponding translations are available, and the original fields are preserved.
+- Updated the language parameter descriptions for `POST /api/app-api/sip/platform/v2/file/translate`. Omitting `source_language` or sending an empty string enables automatic detection. An explicit source language must differ from the target language. For a Chinese target language, use `zh-CN` for Simplified Chinese or `zh-TW` for Traditional Chinese.
+
 ## 2026-10-10
 
 ### API

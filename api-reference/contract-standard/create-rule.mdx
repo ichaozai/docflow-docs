@@ -1,0 +1,48 @@
+---
+title: "创建审核规则"
+openapi: "/openapi/contract-standard.yaml POST /rules"
+---
+
+```http
+POST /rules
+```
+
+发送 JSON。名称和所属组必填；说明可选。规则按阶段自动排在末尾。以下字段也适用于单条修改，修改时可只传需要变更的字段。
+
+| 字段 | 类型 | 创建时的要求或默认值 |
+| --- | --- | --- |
+| `name` | string | 必填，去掉首尾空白后为 1–200 个字符 |
+| `group_id` | string | 必填，从规则组查询取得，须属于当前账号的合同规则库 |
+| `description` | string 或 null | 审核说明，省略、null 或空白时为空 |
+| `is_enabled` | boolean | 默认 true |
+| `risk_level` | string | low、medium、high，默认与页面新建表单一致，为 medium |
+| `execution_phase` | string | pre（前置）或 main（主审核），默认 main |
+| `precheck_blocking` | boolean | 前置校验失败时是否阻断，默认 true，仅在 pre 阶段生效 |
+| `doc_types` | string[] | 关联的文件类别，默认空数组。类别及下列字段的可用值可在当前账号的合同设置页查看 |
+| `related_fields` | object[] | 默认空数组。每项有 `doc_type`、`field_name`、`type`（basic 或 table）；表格字段可用 `table_name` 标识所属表。字段须能在该类别配置中找到 |
+
+```json
+{"group_id":"g_7","name":"签署日期完整","description":"检查双方是否填写签署日期。","risk_level":"medium"}
+```
+
+成功返回 201，`data` 为含新 `rule_id` 的规则详情。找不到可用组返回 404 `ResourceNotFound.RuleGroup`；重名返回 409 `Conflict.RuleName`；已失效的类别或字段引用返回 409 `Conflict.RuleReference`。可用 `error.details` 定位需要修正的请求字段。
+
+**接口错误码**
+
+| HTTP | error.code | 触发条件与处理方式 |
+| --- | --- | --- |
+| 400 | `InvalidParameter` | 名称为空白或超长，字段类型、枚举或关联结构无效，或含未知字段。 |
+| 400 | `MalformedRequest` | 正文无法解析。请检查 JSON 语法。 |
+| 400 | `MissingParameter` | 缺少 name 或 group_id。请补齐后提交。 |
+| 401 | `InvalidCredential` | 应用凭证缺失、无效或已失效。请核对请求头中的应用标识和密钥。 |
+| 403 | `AccessDenied` | 对应的 Agents 账号尚未绑定或已停用。 |
+| 409 | `Conflict.AccountBinding` | 首次同步遇到账号归属冲突。请联系服务方核对账号绑定。 |
+| 404 | `ResourceNotFound.RuleGroup` | 规则组不存在或当前账号不可见。请核对 group_id。 |
+| 409 | `Conflict.RuleName` | 同一合同规则库内已有同名规则。请更换规则名称。 |
+| 409 | `Conflict.RuleReference` | 引用的文件类别或字段已失效。请核对并更新引用。 |
+| 413 | `RequestBodyTooLarge` | 整个请求体超过大小上限。请减小请求体。 |
+| 415 | `UnsupportedMediaType` | 请求正文应使用 application/json。 |
+| 500 | `InternalError` | 公共处理出现内部异常。请保留 request_id 联系服务方。重发前请核对本次写入结果。 |
+| 500 | `InternalError.RuleCreate` | 规则创建发生内部异常，已确认写事务回滚。请保留 request_id，修复后核对当前状态再提交。 |
+| 500 | `InternalError.WriteOutcomeUnknown` | 创建结果未知。按名称、所属组和内容核对。重名冲突不能证明原请求已成功。 |
+| 503 | `ServiceUnavailable` | 服务或公共依赖暂不可用。重发前请先核对本次写入结果。 |

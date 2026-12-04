@@ -1,0 +1,67 @@
+---
+title: "查询审核规则详情"
+openapi: "/openapi/contract-standard.yaml GET /rules/{rule_id}"
+---
+
+```http
+GET /rules/{rule_id}
+```
+
+读取指定规则的名称、所属规则组、审核说明和当前启停状态。
+
+**请求说明**
+
+| 路径参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `rule_id` | string | 是 | 来自规则列表的规则编号 |
+
+查询参数：无。请求体：无。
+
+**成功响应**：`200 OK`。`data` 是一条规则对象，字段如下。
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `rule_id` | string | 规则编号 |
+| `name` | string | 规则名称 |
+| `group_id` / `group` | string \| null | 所属组的稳定编号与显示名；历史未分组规则可为空 |
+| `description` | string \| null | 规则说明 |
+| `is_enabled` | boolean | 是否启用 |
+| `risk_level` / `execution_phase` / `precheck_blocking` | string / string / boolean | 风险等级、执行阶段和前置阻断设置 |
+| `doc_types` / `related_fields` | string[] / object[] | 文件类别与关联字段，结构见创建接口；无关联时为空数组 |
+| `updated_at` | string | 更新时间 |
+
+**响应示例**
+
+```json
+{
+  "success": true,
+  "request_id": "req_demo_001",
+  "data": {
+    "rule_id": "r_1",
+    "name": "示例审核规则",
+    "group_id": "g_7",
+    "group": "通用审核",
+    "description": "按已配置的要求检查当前单据。",
+    "is_enabled": true,
+    "risk_level": "medium",
+    "execution_phase": "main",
+    "precheck_blocking": true,
+    "doc_types": [],
+    "related_fields": [],
+    "updated_at": "2026-11-20T02:00:00Z"
+  }
+}
+```
+
+**接口错误码**
+
+| HTTP | error.code | 触发条件与处理方式 |
+| --- | --- | --- |
+| 400 | `InvalidParameter` | 请求含未定义的参数。请按 details 指出的字段修正。 |
+| 401 | `InvalidCredential` | 应用凭证缺失、无效或已失效。请核对请求头中的应用标识和密钥。 |
+| 403 | `AccessDenied` | 对应的 Agents 账号尚未绑定或已停用。 |
+| 409 | `Conflict.AccountBinding` | 首次同步遇到账号归属冲突。请联系服务方核对账号绑定。 |
+| 404 | `ResourceNotFound.Rule` | 规则不存在、已删除或当前账号不可见。请核对 rule_id。 |
+| 500 | `InternalError` | 公共处理出现内部异常。请保留 request_id 联系服务方。 |
+| 500 | `InternalError.RuleData` | 已保存的规则配置无法生成有效结果。请保留 request_id 联系服务方。 |
+| 503 | `ServiceUnavailable` | 服务或公共依赖暂不可用。可退避后重新查询。 |

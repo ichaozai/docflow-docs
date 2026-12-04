@@ -1,0 +1,36 @@
+---
+title: 快速开始
+description: 用应用凭证上传第一份合同，查询审核进度。
+---
+
+## 1. 准备凭证
+
+通过 HTTPS 发送 `x-ti-app-id` 和 `x-ti-secret-code`。完整 API 地址的前缀为 `https://docflow.textin.com/agent-center/open-api/contract/v1`。在服务端环境中配置 `DOCFLOW_APP_ID` 和 `DOCFLOW_SECRET_KEY`。
+
+## 2. 提交合同
+
+```bash
+curl -X POST "https://docflow.textin.com/agent-center/open-api/contract/v1/review-tasks" \
+  -H "x-ti-app-id: $DOCFLOW_APP_ID" \
+  -H "x-ti-secret-code: $DOCFLOW_SECRET_KEY" \
+  -F "review_files=@采购合同.pdf"
+```
+
+收到 HTTP `202` 后，保存 `data.case_no`。一次请求可通过重复传入 `review_files` 提交多份送审材料。完整限制和错误码见[创建审核任务](/api-reference/contract-standard/create-review-task)。
+
+## 3. 查询审核结果
+
+使用返回的案件编号替换下面的示例值。若编号含 `#` 等特殊字符，先将其编码为一个 URL 路径段。
+
+```bash
+curl "https://docflow.textin.com/agent-center/open-api/contract/v1/review-tasks/CT-1119-7F3A2C" \
+  -H "x-ti-app-id: $DOCFLOW_APP_ID" \
+  -H "x-ti-secret-code: $DOCFLOW_SECRET_KEY"
+```
+
+- `queued` 或 `processing` 时，可每 5 秒查询一次，等待较久时可放宽到 30 秒。
+- `awaiting_input` 时，在工作台确认我方主体和审查尺度。
+- `awaiting_review` 时，在工作台完成人工复核。
+- `completed` 时，读取 `final_result`。若任务失败，读取 `error`。
+
+字段定义和各状态的处理方式见[查询任务详情](/api-reference/contract-standard/get-review-task)。

@@ -1,0 +1,28 @@
+---
+title: "修改规则组"
+openapi: "/openapi/contract-standard.yaml POST /rule-groups/{group_id}/update"
+---
+
+```http
+POST /rule-groups/{group_id}/update
+```
+
+提交 JSON，至少提供 `name` 或布尔值 `is_enabled` 之一。改名沿用创建时的名称校验，组编号稳定。只改名称时保留各条规则原有的启停状态。提交 `{"is_enabled":false}` 会停用整组及组内全部未删除规则，包括当前页面筛选条件下不可见的成员；传 true 会统一启用。空组记录自身启停值。两个字段同时提交时一起生效或一起回滚。成功返回 200，`data` 为更新后的组列表项。返回值与此时查询组列表中的同一项一致，包含聚合后的 is_enabled、rule_count、pre_count 和 main_count。只改组名时，即使组自身记录为启用，只要非空组的所有未删除成员均停用，返回的 is_enabled 就是 false。
+
+**接口错误码**
+
+| HTTP | error.code | 触发条件与处理方式 |
+| --- | --- | --- |
+| 400 | `InvalidParameter` | 空对象、组名无效、is_enabled 非布尔值或含未知字段。 |
+| 400 | `MalformedRequest` | 正文无法解析。请检查 JSON 语法。 |
+| 401 | `InvalidCredential` | 应用凭证缺失、无效或已失效。请核对请求头中的应用标识和密钥。 |
+| 403 | `AccessDenied` | 对应的 Agents 账号尚未绑定或已停用。 |
+| 409 | `Conflict.AccountBinding` | 首次同步遇到账号归属冲突。请联系服务方核对账号绑定。 |
+| 404 | `ResourceNotFound.RuleGroup` | 规则组不存在或当前账号不可见。请核对 group_id。 |
+| 409 | `Conflict.RuleGroupName` | 同一合同规则库内已有同名组。请更换组名。 |
+| 413 | `RequestBodyTooLarge` | 整个请求体超过大小上限。请减小请求体。 |
+| 415 | `UnsupportedMediaType` | 请求正文应使用 application/json。 |
+| 500 | `InternalError` | 公共处理出现内部异常。请保留 request_id 联系服务方。重发前请核对本次写入结果。 |
+| 500 | `InternalError.RuleGroupUpdate` | 规则组修改发生内部异常，已确认写事务回滚。请保留 request_id，修复后核对当前状态再提交。 |
+| 500 | `InternalError.WriteOutcomeUnknown` | 修改结果未知。按 group_id 核对组名、组及成员的启停状态。 |
+| 503 | `ServiceUnavailable` | 服务或公共依赖暂不可用。重发前请先核对本次写入结果。 |

@@ -1,0 +1,73 @@
+---
+title: "修改审核规则"
+openapi: "/openapi/contract-standard.yaml POST /rules/{rule_id}/update"
+---
+
+```http
+POST /rules/{rule_id}/update
+```
+
+发送 JSON，至少提供[创建审核规则](/api-reference/contract-standard/create-rule)字段表中的一项。省略字段保留当前值，传空数组可清除相应的文件类别或字段关联。改名检查同库重名，换组校验目标组归属，切换执行阶段时自动排到目标阶段末尾。同一字段以最后成功写入为准。控制台保存已有草稿时也可能提交该字段。
+
+**请求说明**
+
+| 路径参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `rule_id` | string | 是 | 待修改的规则编号 |
+
+例如，修改名称并移动到另一组可提交 `{"name":"合同签署日期","group_id":"g_8"}`。
+
+**仅停用规则的请求示例**
+
+```json
+{
+  "is_enabled": false
+}
+```
+
+**成功响应**：`200 OK`。`data` 为修改后的规则对象，结构与[查询审核规则详情](/api-reference/contract-standard/get-rule)相同。
+
+**响应示例**
+
+```json
+{
+  "success": true,
+  "request_id": "req_demo_001",
+  "data": {
+    "rule_id": "r_1",
+    "name": "示例审核规则",
+    "group_id": "g_7",
+    "group": "通用审核",
+    "description": "按已配置的要求检查当前单据。",
+    "is_enabled": false,
+    "risk_level": "medium",
+    "execution_phase": "main",
+    "precheck_blocking": true,
+    "doc_types": [],
+    "related_fields": [],
+    "updated_at": "2026-11-20T02:01:00Z"
+  }
+}
+```
+
+目标规则或规则组不可见时，分别返回 404 `ResourceNotFound.Rule` 或 `ResourceNotFound.RuleGroup`。名称冲突、引用失效分别返回 409 `Conflict.RuleName`、`Conflict.RuleReference`。失败时本次提交的其他修改也不生效。
+
+**接口错误码**
+
+| HTTP | error.code | 触发条件与处理方式 |
+| --- | --- | --- |
+| 400 | `InvalidParameter` | 空对象、字段类型或取值错误（含规则名超长），或含未知字段。 |
+| 400 | `MalformedRequest` | 正文无法解析。请检查 JSON 语法。 |
+| 401 | `InvalidCredential` | 应用凭证缺失、无效或已失效。请核对请求头中的应用标识和密钥。 |
+| 403 | `AccessDenied` | 对应的 Agents 账号尚未绑定或已停用。 |
+| 409 | `Conflict.AccountBinding` | 首次同步遇到账号归属冲突。请联系服务方核对账号绑定。 |
+| 404 | `ResourceNotFound.Rule` | 规则不存在、已删除或当前账号不可见。请核对 rule_id。 |
+| 404 | `ResourceNotFound.RuleGroup` | 规则组不存在或当前账号不可见。请核对 group_id。 |
+| 409 | `Conflict.RuleName` | 同一合同规则库内已有同名规则。请更换规则名称。 |
+| 409 | `Conflict.RuleReference` | 引用的文件类别或字段已失效。请核对并更新引用。 |
+| 413 | `RequestBodyTooLarge` | 整个请求体超过大小上限。请减小请求体。 |
+| 415 | `UnsupportedMediaType` | 请求正文应使用 application/json。 |
+| 500 | `InternalError` | 公共处理出现内部异常。请保留 request_id 联系服务方。重发前请核对本次写入结果。 |
+| 500 | `InternalError.RuleUpdate` | 规则修改发生内部异常，已确认写事务回滚。请保留 request_id，修复后核对当前状态再提交。 |
+| 500 | `InternalError.WriteOutcomeUnknown` | 修改结果未知。按 rule_id 核对本次提交的字段值再决定是否重发。 |
+| 503 | `ServiceUnavailable` | 服务或公共依赖暂不可用。重发前请先核对本次写入结果。 |

@@ -1,0 +1,28 @@
+---
+title: "创建规则组"
+openapi: "/openapi/contract-standard.yaml POST /rule-groups"
+---
+
+```http
+POST /rule-groups
+```
+
+提交 JSON，例如 `{"name":"付款条款"}`。组名必填，去除首尾空白后长度为 1–100，同一账号的合同规则库内须唯一。新组默认启用并排在末尾。成功返回 201，`data` 与组列表中的单个对象结构相同，三个规则计数均为 0。使用返回的 `group_id` 可直接创建第一条规则。重名返回 409 `Conflict.RuleGroupName`。
+
+**接口错误码**
+
+| HTTP | error.code | 触发条件与处理方式 |
+| --- | --- | --- |
+| 400 | `InvalidParameter` | 组名为空白、超长、类型错误，或含未知字段。 |
+| 400 | `MalformedRequest` | 正文无法解析。请检查 JSON 语法。 |
+| 400 | `MissingParameter` | 缺少 name。请填写组名。 |
+| 401 | `InvalidCredential` | 应用凭证缺失、无效或已失效。请核对请求头中的应用标识和密钥。 |
+| 403 | `AccessDenied` | 对应的 Agents 账号尚未绑定或已停用。 |
+| 409 | `Conflict.AccountBinding` | 首次同步遇到账号归属冲突。请联系服务方核对账号绑定。 |
+| 409 | `Conflict.RuleGroupName` | 同一合同规则库内已有同名组。请更换组名。 |
+| 413 | `RequestBodyTooLarge` | 整个请求体超过大小上限。请减小请求体。 |
+| 415 | `UnsupportedMediaType` | 请求正文应使用 application/json。 |
+| 500 | `InternalError` | 公共处理出现内部异常。请保留 request_id 联系服务方。重发前请核对本次写入结果。 |
+| 500 | `InternalError.RuleGroupCreate` | 规则组创建发生内部异常，已确认写事务回滚。请保留 request_id，修复后核对当前状态再提交。 |
+| 500 | `InternalError.WriteOutcomeUnknown` | 建组结果未知。按名称核对组列表，有疑问时提供 request_id 排查。 |
+| 503 | `ServiceUnavailable` | 服务或公共依赖暂不可用。重发前请先核对本次写入结果。 |

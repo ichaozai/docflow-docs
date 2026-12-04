@@ -1,0 +1,14 @@
+---
+title: DocFlow Agent API
+description: 将合同送交审核，并在业务系统中读取审核进度与结果。
+---
+
+合同审核标准版 API 支持上传合同、查询审核案件和管理审核规则。调用方可以在业务系统中展示 AI 审核建议、规则结果和风险明细，再到 DocFlow 工作台完成需要人工处理的环节。
+
+## 接入流程
+
+1. 准备开通合同审核的 DocFlow 应用标识和密钥。
+2. 上传合同，保存服务返回的案件编号 `case_no`。
+3. 按案件编号查询进度。在工作台确认我方主体或完成人工复核后，再查询最终结果。
+
+先阅读[快速开始](/guides/quickstart)，或查看[合同审核标准版 API](/api-reference/contract-standard/overview)。

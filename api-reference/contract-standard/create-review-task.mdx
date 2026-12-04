@@ -1,0 +1,77 @@
+---
+title: "创建审核任务"
+openapi: "/openapi/contract-standard.yaml POST /review-tasks"
+---
+
+```http
+POST /review-tasks
+```
+
+提交合同文件并异步启动识别，返回 `202 Accepted` 和任务编号。审核结果通过[查询任务详情](/api-reference/contract-standard/get-review-task)获取。
+
+- 识别到签约方后，按统一社会信用代码唯一匹配到账号「审核设置 → 主体列表」的主体，或签约方未提供信用代码且按主体名称或曾用名唯一匹配时，系统使用账号默认审查尺度启动审核。
+- 已识别到签约方但需要核对或选择我方主体时，任务进入 `awaiting_input`。请使用绑定账号在工作台打开该任务并确认审核立场与审查尺度。材料识别失败（如未识别到可确认的签约方）时，任务进入 `failed`。
+- 进入 `awaiting_review` 后，可在工作台完成人工复核。确认主体、人工复核和重新审核均在工作台操作，开放接口可查询进度与结果。
+
+请求使用 `multipart/form-data`，通过 `review_files` 字段直接上传合同文件。
+
+**multipart/form-data 字段**
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `review_files` | file，可重复 | 是 | 至少上传 1 份，每案最多 20 份，环境配置可设更低上限。每份文件均作为送审材料，文件名须包含受支持的扩展名 |
+
+**请求示例（multipart）**
+
+```bash
+curl -X POST "https://docflow.textin.com/agent-center/open-api/contract/v1/review-tasks" \
+  -H "x-ti-app-id: $DOCFLOW_APP_ID" \
+  -H "x-ti-secret-code: $DOCFLOW_SECRET_KEY" \
+  -F "review_files=@采购合同.pdf"
+```
+
+**请求示例（multipart，上传两份送审材料）**
+
+```bash
+curl -X POST "https://docflow.textin.com/agent-center/open-api/contract/v1/review-tasks" \
+  -H "x-ti-app-id: $DOCFLOW_APP_ID" \
+  -H "x-ti-secret-code: $DOCFLOW_SECRET_KEY" \
+  -F "review_files=@采购合同.pdf" \
+  -F "review_files=@合同补充协议.pdf"
+```
+
+**响应**
+
+V2 服务保存材料并受理识别后返回 `202`。`queued` 是创建回执的受理状态。当前进度可从任务详情查询，等待工作台确认审核立场或尺度时返回 `awaiting_input`。
+
+```json
+{
+  "success": true,
+  "request_id": "req_01JD2W8M3T",
+  "data": {
+    "case_no": "CT-1119-7F3A2C",
+    "edition": "standard",
+    "status": "queued"
+  }
+}
+```
+
+`edition` 固定为 `standard`，表示该任务由标准版审核。
+
+**接口错误码**
+
+| HTTP | error.code | 触发条件与处理方式 |
+| --- | --- | --- |
+| 400 | `FileTooLarge` | 单个文件超过 50 MiB（52,428,800 字节）。请压缩该文件。 |
+| 400 | `InvalidParameter` | 文件为空、文件数量越界、Excel 文件大小或内容校验失败、字段类型错误或字段未定义。按 `error.details` 中的 `review_files`、`review_files[0]` 等位置修正。 |
+| 400 | `MalformedRequest` | multipart 正文无法解析。请检查表单编码及 boundary。 |
+| 400 | `MissingParameter` | 缺少 review_files。请至少上传一份合同。 |
+| 400 | `UnsupportedFileType` | 文件格式不受支持。请转换格式后提交。 |
+| 401 | `InvalidCredential` | 应用凭证缺失、无效或已失效。请核对请求头中的应用标识和密钥。 |
+| 403 | `AccessDenied` | 对应的 Agents 账号尚未绑定或已停用，或表单包含不支持的高级版字段（如 `background_files`）。 |
+| 409 | `Conflict.AccountBinding` | 首次同步遇到账号归属冲突。请联系服务方核对账号绑定。 |
+| 413 | `RequestBodyTooLarge` | 整个请求体超过大小上限。请减小请求体。 |
+| 415 | `UnsupportedMediaType` | 上传须使用 multipart/form-data。 |
+| 429 | `RateLimited` | 应用创建配额已触发，本次未受理。按 Retry-After 退避。 |
+| 500 | `InternalError` | 建案发生内部异常。请提供 request_id 核对受理结果，避免重复建案。 |
+| 503 | `ServiceUnavailable` | 服务或公共依赖暂不可用。重发前请先核对本次写入结果。 |

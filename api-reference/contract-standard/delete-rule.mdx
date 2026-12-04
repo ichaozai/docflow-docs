@@ -1,0 +1,29 @@
+---
+title: "删除审核规则"
+openapi: "/openapi/contract-standard.yaml POST /rules/{rule_id}/delete"
+---
+
+```http
+POST /rules/{rule_id}/delete
+```
+
+按路径中的规则编号软删除当前账号的合同规则，请求无正文。成功返回 200，随后规则从列表和后续任务配置中移除，既有审核结果仍可查阅。重复删除、不存在或其他账号的规则均返回 404 `ResourceNotFound.Rule`。
+
+```json
+{"success":true,"request_id":"req_rule_delete","data":{"rule_id":"r_1","deleted":true}}
+```
+
+**接口错误码**
+
+| HTTP | error.code | 触发条件与处理方式 |
+| --- | --- | --- |
+| 400 | `InvalidParameter` | 含查询参数或请求正文。请只传路径参数。 |
+| 401 | `InvalidCredential` | 应用凭证缺失、无效或已失效。请核对请求头中的应用标识和密钥。 |
+| 403 | `AccessDenied` | 对应的 Agents 账号尚未绑定或已停用。 |
+| 409 | `Conflict.AccountBinding` | 首次同步遇到账号归属冲突。请联系服务方核对账号绑定。 |
+| 404 | `ResourceNotFound.Rule` | 规则不存在、已删除或当前账号不可见。请核对 rule_id。 |
+| 413 | `RequestBodyTooLarge` | 整个请求体超过大小上限。请减小请求体。 |
+| 500 | `InternalError` | 公共处理出现内部异常。请保留 request_id 联系服务方。重发前请核对本次写入结果。 |
+| 500 | `InternalError.RuleDelete` | 规则删除发生内部异常，已确认写事务回滚。请保留 request_id，修复后核对当前状态再提交。 |
+| 500 | `InternalError.WriteOutcomeUnknown` | 删除结果未知。按 rule_id 核对规则是否仍可见。 |
+| 503 | `ServiceUnavailable` | 服务或公共依赖暂不可用。重发前请先核对本次写入结果。 |

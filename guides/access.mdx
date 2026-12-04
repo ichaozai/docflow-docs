@@ -1,0 +1,97 @@
+---
+title: 接入说明
+---
+
+
+> 适用版本为 DocFlow Agents v1.8.2，对外接口版本为 `/open-api/contract/v1`。
+
+## 产品说明
+
+合同审核开放接口用于把合同文件提交给 DocFlow 进行 AI 审核，并查询审核结论、规则结果和风险明细。新建任务与工作台使用同一个 V2 审核流程。上传的多份合同均作为送审材料。
+
+## 基础地址
+
+```text
+https://docflow.textin.com/agent-center
+```
+
+本场景接口前缀为 `/open-api/contract/v1`。完整请求地址 = 基础地址 + 接口前缀 + [接口清单](/api-reference/contract-standard/overview)中的接口路径。路径中的 `/v1` 是接口版本，只在接口契约发生不兼容变化时升级。
+
+## 鉴权
+
+通过 HTTPS 在每次请求中发送一组 DocFlow 应用标识和密钥。接口按凭证对应的 DocFlow 用户绑定 Agents 账号，可访问该账号下由开放接口或工作台创建的合同任务、规则和规则组。启用自动同步的环境支持在首次调用时初始化账号及默认配置，无需先登录工作台。
+
+```http
+x-ti-app-id: <应用标识>
+x-ti-secret-code: <应用密钥>
+```
+
+## 通用约定
+
+合同开放 API 使用 `GET` 查询，使用 `POST` 创建资源或执行业务操作。更新、删除等操作通过路径区分。接口服务返回的 JSON 使用下述统一信封。
+
+**响应信封**：所有 JSON 接口返回统一结构。
+
+```json
+{
+  "success": true,
+  "request_id": "req_01JD2W8M3T",
+  "data": {}
+}
+```
+
+失败时：
+
+```json
+{
+  "success": false,
+  "request_id": "req_01JD2W8M3T",
+  "error": {
+    "code": "MissingParameter",
+    "message": "缺少必填参数",
+    "details": [{ "field": "review_files", "reason": "required" }]
+  }
+}
+```
+
+各接口的「接口错误码」表列出该操作可能返回的公共码和业务码。按完整的 `error.code` 处理，参数错误可查 `error.details[].field` 和 `reason`，联系服务方时提供 `request_id`。
+
+**案件编号**。审核案件由系统生成 `case_no`。创建接口返回该编号，后续使用它查询详情或执行案件操作。拼接 URL 时将编号作为一个路径段编码，例如将其中的 `#` 编码为 `%23`。
+
+**字段兼容**：
+
+- 响应中可能新增字段，调用方必须忽略不认识的字段。
+- 创建审核任务时，表单包含 `background_files`、`comparison_task_id`、`comparison_version`、`our_party` 或 `review_scale` 时返回 HTTP 403 和 `AccessDenied`。
+- 请求中出现协议未定义的字段时返回 HTTP 400 和 `InvalidParameter`，在 `error.details` 中标明字段名。
+- 可空字段和结果数组的缺省值以各接口的字段说明为准。
+
+**时间格式**。时间筛选参数使用带时区的 ISO 8601，例如 `2026-11-19T16:03:00+08:00` 或 `2026-11-19T08:03:00Z`。案件和规则的时间字段使用 UTC，例如 `2026-11-19T08:03:00Z`。
+
+**文件格式与大小**。支持 `pdf`、`doc`、`docx`、`ofd`、`rtf`、`txt`、`png`、`jpg`、`jpeg`、`bmp`、`tif`、`tiff`、`webp`、`html`、`htm`、`mhtml`、`xls`、`xlsx`、`csv`、`ppt`、`pptx`。单文件上限为 50 MiB（52,428,800 字节），其中 `xls`、`xlsx` 的单文件上限为 10 MiB（10,485,760 字节），并校验文件内容。整个请求体（含表单编码）的默认上限为 100 MiB（104,857,600 字节），以环境配置为准。
+
+## 列表分页 {#pagination}
+
+`GET /review-tasks` 和 `GET /rules` 支持两种翻页方式。两者都先应用筛选条件，再按相同的顺序取数。`limit` 默认 20，范围 1–100。
+
+- 跳到指定位置时传 `offset`，表示跳过多少条匹配记录，从 0 起算。例如 `GET /review-tasks?limit=20&offset=40` 从第 41 条开始。跳过全部匹配记录时返回 200、空的 `items` 和 `next_cursor=null`。
+- 连续翻页时传上一页的 `next_cursor` 作为 `cursor`，保留原筛选条件。两种方式都返回 `{items, next_cursor}`，最后一页的游标为 null。因此按位置跳页后也可用响应游标继续读取。
+- 两个参数都省略时从第一页开始。同时出现时（包括 `offset=0`）返回 HTTP 400、`InvalidParameter`，在 `error.details` 中分别标记 `offset` 和 `cursor`，原因为 `mutually_exclusive`。单独传入负数、小数或空的 `offset` 也返回 HTTP 400、`InvalidParameter`。
+- 每次查询读取当时可见的数据。连续使用偏移量翻页期间，如果有记录新增、删除或排序变化，可能重复或漏读。
+
+## 重复送审、限流与任务编号
+
+每次成功调用 `POST /review-tasks` 都创建独立的审核任务并返回新的 `case_no`。同一份合同可以分别送审多次，每个任务独立记录审核进度和执行结果。后续查询和操作使用创建响应中的 `case_no` 作为公开任务 ID。
+
+任务创建按调用应用限制请求频率，默认每个服务实例每个应用每分钟可尝试 10 次，实际配额以环境配置为准。身份校验通过后计入配额，后续参数校验失败也会计入。超过配额返回 HTTP 429、`RateLimited` 和 `Retry-After`（秒），本次请求未受理。网络超时或断线时，原请求可能已经受理，自动重新上传可能创建第二个任务。可先按创建时间查询任务列表，有请求编号时也可交由服务方核对。
+
+## 任务状态 {#task-status}
+
+| 状态 | 含义 |
+|---|---|
+| `queued` | 已受理，等待执行 |
+| `processing` | 正在解析文件或审核 |
+| `awaiting_input` | 需要补充确认后才能继续审核（如确认我方主体与审查尺度），见 `required_action` |
+| `awaiting_review` | AI 审核已完成并给出建议，等待人工复核后形成最终结果 |
+| `completed` | 当前轮次已结束或已处理为挂起，已记录的决定见 `final_result` |
+| `failed` | 执行失败，见 `error` |
+| `cancelled` | 已取消 |

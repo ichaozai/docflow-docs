@@ -1,0 +1,985 @@
+openapi: 3.0.3
+info:
+  title: 合同审核开放接口（标准版）
+  version: v1
+  description: 适用产品版本 DocFlow Agents v1.8.2。接口路径版本为 /open-api/contract/v1。
+servers:
+- url: https://docflow.textin.com/agent-center/open-api/contract/v1
+security:
+- AppId: []
+  SecretCode: []
+tags:
+- name: 审核任务
+- name: 规则组
+- name: 审核规则
+paths:
+  /review-tasks:
+    post:
+      operationId: create_review_task
+      summary: 创建审核任务
+      tags:
+      - 审核任务
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                review_files:
+                  type: array
+                  minItems: 1
+                  maxItems: 20
+                  items:
+                    type: string
+                    format: binary
+              additionalProperties: false
+              required:
+              - review_files
+      responses:
+        '202':
+          description: 请求成功，响应字段见接口正文。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessEnvelope'
+              example:
+                success: true
+                request_id: req_01JD2W8M3T
+                data:
+                  case_no: CT-1119-7F3A2C
+                  edition: standard
+                  status: queued
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+    get:
+      operationId: list_review_tasks
+      summary: 查询案件列表
+      tags:
+      - 审核任务
+      parameters:
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum:
+          - queued
+          - processing
+          - awaiting_input
+          - awaiting_review
+          - completed
+          - failed
+          - cancelled
+        description: 按任务状态筛选。
+      - name: created_after
+        in: query
+        schema:
+          type: string
+          format: date-time
+        description: 带时区的创建时间起点，包含该时间。
+      - name: created_before
+        in: query
+        schema:
+          type: string
+          format: date-time
+        description: 带时区的创建时间终点，排除该时间。
+      - name: cursor
+        in: query
+        schema:
+          type: string
+        description: 上一页返回的 next_cursor，与 offset 互斥。
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+        description: 跳过的匹配记录数，与 cursor 互斥。
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+        description: 每页条数。
+      responses:
+        '200':
+          description: 请求成功，响应字段见接口正文。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessEnvelope'
+              example:
+                success: true
+                request_id: req_01JD2X3Q0A
+                data:
+                  items:
+                  - case_no: CT-1119-7F3A2C
+                    edition: standard
+                    status: awaiting_review
+                    round: 1
+                    created_at: '2026-11-19T08:03:00Z'
+                    updated_at: '2026-11-19T08:05:12Z'
+                    key_fields:
+                      party_a: 示例科技有限公司
+                      party_b: 某某供应链有限公司
+                      contract_amount: '1280000.00'
+                    suggestion: reject
+                    risk_level: high
+                    final_result: null
+                  next_cursor: null
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /review-tasks/{case_no}:
+    get:
+      operationId: get_review_task
+      summary: 查询任务详情
+      tags:
+      - 审核任务
+      parameters:
+      - name: case_no
+        in: path
+        required: true
+        schema:
+          type: string
+        description: 创建任务返回的案件编号，作为一个 URL 路径段编码。
+      responses:
+        '200':
+          description: 请求成功，响应字段见接口正文。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessEnvelope'
+              example:
+                success: true
+                request_id: req_01JD2X1B9K
+                data:
+                  case_no: CT-1119-7F3A2C
+                  edition: standard
+                  status: awaiting_review
+                  round: 1
+                  documents:
+                  - document_id: d_101
+                    file_name: 采购合同.pdf
+                    role: review
+                    page_count: 12
+                  key_fields:
+                    party_a: 示例科技有限公司
+                    party_b: 某某供应链有限公司
+                    contract_amount: '1280000.00'
+                  conclusion:
+                    suggestion: reject
+                    confidence: null
+                    risk_level: high
+                    summary: ''
+                    reasons: []
+                  final_result: null
+                  rule_results:
+                  - rule_id: r_23
+                    rule_name: 违约金比例不得超过合同总额 20%
+                    result: failed
+                    reason: 第 9.2 条约定违约金为合同总额的 30%。
+                    document_id: d_101
+                    evidence:
+                    - document_id: d_101
+                      page: 7
+                      text: 违约方应按合同总额的30%支付违约金
+                      bbox:
+                      - 102
+                      - 388
+                      - 512
+                      - 410
+                  risk_items:
+                  - risk_id: risk-1
+                    level: high
+                    title: 违约金比例过高
+                    description: 违约金约定明显高于行业惯例，存在被调整风险。
+                    suggestion: 建议调整为不超过合同总额的 20%。
+                    rule_id: r_23
+                    evidence:
+                    - document_id: d_101
+                      page: 7
+                      text: 违约方应按合同总额的30%支付违约金
+                      bbox:
+                      - 102
+                      - 388
+                      - 512
+                      - 410
+                  comparisons: []
+                  required_action: null
+                  error: null
+                  created_at: '2026-11-19T08:03:00Z'
+                  updated_at: '2026-11-19T08:05:12Z'
+                  completed_at: null
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /review-tasks/{case_no}/delete:
+    post:
+      operationId: delete_review_task
+      summary: 删除审核任务
+      tags:
+      - 审核任务
+      parameters:
+      - name: case_no
+        in: path
+        required: true
+        schema:
+          type: string
+        description: 创建任务返回的案件编号，作为一个 URL 路径段编码。
+      responses:
+        '200':
+          description: 请求成功，响应字段见接口正文。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessEnvelope'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /rule-groups:
+    get:
+      operationId: list_rule_groups
+      summary: 查询规则组
+      tags:
+      - 规则组
+      responses:
+        '200':
+          description: 请求成功，响应字段见接口正文。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessEnvelope'
+              example:
+                success: true
+                request_id: req_group_list
+                data:
+                  items:
+                  - group_id: g_7
+                    name: 通用审核
+                    is_enabled: true
+                    rule_count: 2
+                    pre_count: 0
+                    main_count: 2
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+    post:
+      operationId: create_rule_group
+      summary: 创建规则组
+      tags:
+      - 规则组
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+              additionalProperties: false
+              required:
+              - name
+      responses:
+        '201':
+          description: 请求成功，响应字段见接口正文。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessEnvelope'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /rule-groups/{group_id}/update:
+    post:
+      operationId: update_rule_group
+      summary: 修改规则组
+      tags:
+      - 规则组
+      parameters:
+      - name: group_id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: 规则组的稳定编号。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                is_enabled:
+                  type: boolean
+              additionalProperties: false
+              minProperties: 1
+      responses:
+        '200':
+          description: 请求成功，响应字段见接口正文。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessEnvelope'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /rule-groups/{group_id}/delete:
+    post:
+      operationId: delete_rule_group
+      summary: 删除规则组
+      tags:
+      - 规则组
+      parameters:
+      - name: group_id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: 规则组的稳定编号。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - type: object
+                properties:
+                  move_to_group_id:
+                    type: string
+                additionalProperties: false
+                required:
+                - move_to_group_id
+              - type: object
+                properties:
+                  delete_rules:
+                    type: boolean
+                    enum:
+                    - true
+                additionalProperties: false
+                required:
+                - delete_rules
+      responses:
+        '200':
+          description: 请求成功，响应字段见接口正文。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessEnvelope'
+              example:
+                success: true
+                request_id: req_group_delete
+                data:
+                  group_id: g_7
+                  moved_rule_count: 2
+                  deleted_rule_count: 0
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /rules:
+    post:
+      operationId: create_rule
+      summary: 创建审核规则
+      tags:
+      - 审核规则
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                group_id:
+                  type: string
+                description:
+                  type: string
+                  nullable: true
+                is_enabled:
+                  type: boolean
+                  default: true
+                risk_level:
+                  enum:
+                  - low
+                  - medium
+                  - high
+                  type: string
+                  default: medium
+                execution_phase:
+                  enum:
+                  - pre
+                  - main
+                  type: string
+                  default: main
+                precheck_blocking:
+                  type: boolean
+                  default: true
+                doc_types:
+                  type: array
+                  items:
+                    type: string
+                related_fields:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                    - doc_type
+                    - field_name
+                    - type
+                    properties:
+                      doc_type:
+                        type: string
+                      field_name:
+                        type: string
+                      type:
+                        type: string
+                        enum:
+                        - basic
+                        - table
+                      table_name:
+                        type: string
+              additionalProperties: false
+              required:
+              - name
+              - group_id
+      responses:
+        '201':
+          description: 请求成功，响应字段见接口正文。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessEnvelope'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+    get:
+      operationId: list_rules
+      summary: 查询审核规则列表
+      tags:
+      - 审核规则
+      parameters:
+      - name: keyword
+        in: query
+        schema:
+          type: string
+        description: 按规则名称或说明筛选。
+      - name: group_id
+        in: query
+        schema:
+          type: string
+        description: 只查询指定规则组。
+      - name: enabled
+        in: query
+        schema:
+          type: boolean
+        description: 按启用状态筛选。
+      - name: cursor
+        in: query
+        schema:
+          type: string
+        description: 上一页返回的 next_cursor，与 offset 互斥。
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+        description: 跳过的匹配记录数，与 cursor 互斥。
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+        description: 每页条数。
+      responses:
+        '200':
+          description: 请求成功，响应字段见接口正文。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessEnvelope'
+              example:
+                success: true
+                request_id: req_demo_001
+                data:
+                  items:
+                  - rule_id: r_1
+                    name: 示例审核规则
+                    group_id: g_7
+                    group: 通用审核
+                    description: 按已配置的要求检查当前单据。
+                    is_enabled: true
+                    risk_level: medium
+                    execution_phase: main
+                    precheck_blocking: true
+                    doc_types: []
+                    related_fields: []
+                    updated_at: '2026-11-20T02:00:00Z'
+                  next_cursor: null
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /rules/{rule_id}:
+    get:
+      operationId: get_rule
+      summary: 查询审核规则详情
+      tags:
+      - 审核规则
+      parameters:
+      - name: rule_id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: 审核规则编号。
+      responses:
+        '200':
+          description: 请求成功，响应字段见接口正文。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessEnvelope'
+              example:
+                success: true
+                request_id: req_demo_001
+                data:
+                  rule_id: r_1
+                  name: 示例审核规则
+                  group_id: g_7
+                  group: 通用审核
+                  description: 按已配置的要求检查当前单据。
+                  is_enabled: true
+                  risk_level: medium
+                  execution_phase: main
+                  precheck_blocking: true
+                  doc_types: []
+                  related_fields: []
+                  updated_at: '2026-11-20T02:00:00Z'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /rules/{rule_id}/update:
+    post:
+      operationId: update_rule
+      summary: 修改审核规则
+      tags:
+      - 审核规则
+      parameters:
+      - name: rule_id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: 审核规则编号。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                group_id:
+                  type: string
+                description:
+                  type: string
+                  nullable: true
+                is_enabled:
+                  type: boolean
+                risk_level:
+                  enum:
+                  - low
+                  - medium
+                  - high
+                  type: string
+                execution_phase:
+                  enum:
+                  - pre
+                  - main
+                  type: string
+                precheck_blocking:
+                  type: boolean
+                doc_types:
+                  type: array
+                  items:
+                    type: string
+                related_fields:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                    - doc_type
+                    - field_name
+                    - type
+                    properties:
+                      doc_type:
+                        type: string
+                      field_name:
+                        type: string
+                      type:
+                        type: string
+                        enum:
+                        - basic
+                        - table
+                      table_name:
+                        type: string
+              additionalProperties: false
+              minProperties: 1
+      responses:
+        '200':
+          description: 请求成功，响应字段见接口正文。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessEnvelope'
+              example:
+                success: true
+                request_id: req_demo_001
+                data:
+                  rule_id: r_1
+                  name: 示例审核规则
+                  group_id: g_7
+                  group: 通用审核
+                  description: 按已配置的要求检查当前单据。
+                  is_enabled: false
+                  risk_level: medium
+                  execution_phase: main
+                  precheck_blocking: true
+                  doc_types: []
+                  related_fields: []
+                  updated_at: '2026-11-20T02:01:00Z'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /rules/{rule_id}/delete:
+    post:
+      operationId: delete_rule
+      summary: 删除审核规则
+      tags:
+      - 审核规则
+      parameters:
+      - name: rule_id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: 审核规则编号。
+      responses:
+        '200':
+          description: 请求成功，响应字段见接口正文。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessEnvelope'
+              example:
+                success: true
+                request_id: req_rule_delete
+                data:
+                  rule_id: r_1
+                  deleted: true
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+components:
+  securitySchemes:
+    AppId:
+      type: apiKey
+      in: header
+      name: x-ti-app-id
+    SecretCode:
+      type: apiKey
+      in: header
+      name: x-ti-secret-code
+  schemas:
+    SuccessEnvelope:
+      type: object
+      required:
+      - success
+      - request_id
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        request_id:
+          type: string
+        data:
+          type: object
+    ErrorEnvelope:
+      type: object
+      required:
+      - success
+      - request_id
+      - error
+      properties:
+        success:
+          type: boolean
+          enum:
+          - false
+        request_id:
+          type: string
+        error:
+          type: object
+          required:
+          - code
+          - message
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field:
+                    type: string
+                  reason:
+                    type: string
+  responses:
+    Error400:
+      description: 请求参数或正文无效。 具体错误码和处理方式见接口正文。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Error401:
+      description: 应用凭证缺失或无效。 具体错误码和处理方式见接口正文。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Error403:
+      description: 当前账号或请求不具备访问权限。 具体错误码和处理方式见接口正文。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Error404:
+      description: 目标资源不存在或当前账号不可见。 具体错误码和处理方式见接口正文。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Error409:
+      description: 当前资源状态或配置与请求冲突。 具体错误码和处理方式见接口正文。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Error413:
+      description: 请求体超过大小上限。 具体错误码和处理方式见接口正文。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Error415:
+      description: 请求体的媒体类型不受支持。 具体错误码和处理方式见接口正文。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Error429:
+      description: 请求超过限流配额。 具体错误码和处理方式见接口正文。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+      headers:
+        Retry-After:
+          description: 建议等待的秒数。
+          schema:
+            type: integer
+    Error500:
+      description: 服务端处理失败。 具体错误码和处理方式见接口正文。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Error503:
+      description: 服务或依赖暂不可用。 具体错误码和处理方式见接口正文。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'

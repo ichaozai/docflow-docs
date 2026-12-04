@@ -1,0 +1,66 @@
+---
+title: "查询案件列表"
+openapi: "/openapi/contract-standard.yaml GET /review-tasks"
+---
+
+```http
+GET /review-tasks
+```
+
+按条件分页查询当前账号在本场景下的可见案件。先用创建时间和状态筛选，再按更新时间从新到旧排列。更新时间相同时，按系统内部记录 ID 降序排列，缺少更新时间的记录排在最后。两种翻页方式使用同一顺序。案件在两次请求之间更新时，所在页可能变化。
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `status` | string | 否 | 按[任务状态](/guides/access#task-status)过滤 |
+| `created_after` / `created_before` | string | 否 | 带时区的创建时间范围，包含起点、排除终点；起点晚于终点返回 400 InvalidParameter |
+| `cursor` | string | 否 | 上一页返回的 `next_cursor`，与 `offset` 互斥 |
+| `offset` | integer | 否 | 跳过的匹配记录数，非负整数。取值与示例见[列表分页](/guides/access#pagination) |
+| `limit` | integer | 否 | 每页条数，1–100，默认 20 |
+
+**请求示例**
+
+```http
+GET /review-tasks?status=awaiting_review&limit=20
+```
+
+**响应示例**
+
+```json
+{
+  "success": true,
+  "request_id": "req_01JD2X3Q0A",
+  "data": {
+    "items": [
+      {
+        "case_no": "CT-1119-7F3A2C",
+        "edition": "standard",
+        "status": "awaiting_review",
+        "round": 1,
+        "created_at": "2026-11-19T08:03:00Z",
+        "updated_at": "2026-11-19T08:05:12Z",
+        "key_fields": { "party_a": "示例科技有限公司", "party_b": "某某供应链有限公司", "contract_amount": "1280000.00" },
+        "suggestion": "reject",
+        "risk_level": "high",
+        "final_result": null
+      }
+    ],
+    "next_cursor": null
+  }
+}
+```
+
+列表摘要包含 `key_fields`、`suggestion`、`risk_level` 和 `final_result`。`key_fields` 的结构与详情一致，未识别的字段为 `null`。`suggestion` 使用与详情一致的枚举，未产生建议时为 `null`。未记录风险等级时，建议退回对应 `high`，建议挂起对应 `medium`，其余返回 `null`。待确认任务可用 `status=awaiting_input` 筛选。待确认说明、审核依据和风险明细见[查询任务详情](/api-reference/contract-standard/get-review-task)。
+
+`final_result` 与详情使用相同结构。人工通过、退回、挂起时，`status` 均为 `completed`，`final_result.result` 分别为 `approved`、`rejected`、`suspended`，`final_result.decided_by` 为 `reviewer`。本轮尚无可返回的决定时，`final_result` 为 `null`。
+
+**接口错误码**
+
+| HTTP | error.code | 触发条件与处理方式 |
+| --- | --- | --- |
+| 400 | `InvalidParameter` | 状态、时间范围、limit、offset、cursor 或其组合无效。offset 与 cursor 互斥。游标无效时可从第一页重查。 |
+| 401 | `InvalidCredential` | 应用凭证缺失、无效或已失效。请核对请求头中的应用标识和密钥。 |
+| 403 | `AccessDenied` | 对应的 Agents 账号尚未绑定或已停用。 |
+| 409 | `Conflict.AccountBinding` | 首次同步遇到账号归属冲突。请联系服务方核对账号绑定。 |
+| 500 | `InternalError` | 公共处理出现内部异常。请保留 request_id 联系服务方。 |
+| 500 | `InternalError.ReviewData` | 已保存的案件状态或审核产物无法生成有效结果。请保留 request_id 联系服务方。 |
+| 503 | `ServiceUnavailable` | 服务或公共依赖暂不可用。可退避后重新查询。 |

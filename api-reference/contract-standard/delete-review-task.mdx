@@ -1,0 +1,26 @@
+---
+title: "删除审核任务"
+openapi: "/openapi/contract-standard.yaml POST /review-tasks/{case_no}/delete"
+---
+
+```http
+POST /review-tasks/{case_no}/delete
+```
+
+使用创建响应中的 `case_no` 删除绑定账号下的合同任务。请求无正文。排队、执行中、等待人工复核及已结束的任务均可删除。普通案件和关联异常按工作台语义软删除，删除成功后任务从列表移除，详情查询返回 404。
+
+成功返回 HTTP 200。例如 `{"case_no":"CT-1119-7F3A2C","deleted":true}` 为响应中的 `data`。
+
+**接口错误码**
+
+| HTTP | error.code | 触发条件与处理方式 |
+| --- | --- | --- |
+| 400 | `InvalidParameter` | 含查询参数或请求正文。请只传路径参数。 |
+| 401 | `InvalidCredential` | 应用凭证缺失、无效或已失效。请核对请求头中的应用标识和密钥。 |
+| 403 | `AccessDenied` | 对应的 Agents 账号尚未绑定或已停用。 |
+| 409 | `Conflict.AccountBinding` | 首次同步遇到账号归属冲突。请联系服务方核对账号绑定。 |
+| 404 | `ResourceNotFound.ReviewTask` | 任务不存在、已删除或当前账号不可见。请核对 case_no。 |
+| 413 | `RequestBodyTooLarge` | 整个请求体超过大小上限。请减小请求体。 |
+| 500 | `InternalError` | 公共处理出现内部异常。请保留 request_id 联系服务方。重发前请核对本次写入结果。 |
+| 500 | `InternalError.WriteOutcomeUnknown` | 删除结果未知。按 case_no 核对任务可见性。 |
+| 503 | `ServiceUnavailable` | 服务或公共依赖暂不可用。重发前请先核对本次写入结果。 |

@@ -1,0 +1,39 @@
+---
+title: "删除规则组"
+openapi: "/openapi/contract-standard.yaml POST /rule-groups/{group_id}/delete"
+---
+
+```http
+POST /rule-groups/{group_id}/delete
+```
+
+路径指定源组，JSON 正文必须明确以下两种处置之一，空组也遵循此约定。
+
+| 正文示例 | 效果 |
+| --- | --- |
+| `{"move_to_group_id":"g_8"}` | 将组内规则移入同账号合同库的另一组，再删除源组。保留规则编号及各自启停状态 |
+| `{"delete_rules":true}` | 软删除组内规则，再删除源组。已保存的审核结果仍可查询 |
+
+目标组须与源组不同。缺少选择、同时请求迁移和删除或目标等于源组时返回 400。源组或目标组不可见时返回 404 `ResourceNotFound.RuleGroup`，在 `details[].field` 标出对应编号。处置规则和删除源组在同一事务中完成，失败时保留原状态。成功返回 200，计数只统计操作前未删除的规则，含已停用的规则。用相同的有效正文重复删除返回 404。
+
+```json
+{"success":true,"request_id":"req_group_delete","data":{"group_id":"g_7","moved_rule_count":2,"deleted_rule_count":0}}
+```
+
+**接口错误码**
+
+| HTTP | error.code | 触发条件与处理方式 |
+| --- | --- | --- |
+| 400 | `InvalidParameter` | 迁移和删除同时指定、目标等于源组，或处置字段值无效。 |
+| 400 | `MalformedRequest` | 正文无法解析。请检查 JSON 语法。 |
+| 400 | `MissingParameter` | 缺少成员处置方式。请指定迁移目标或明确一并删除。 |
+| 401 | `InvalidCredential` | 应用凭证缺失、无效或已失效。请核对请求头中的应用标识和密钥。 |
+| 403 | `AccessDenied` | 对应的 Agents 账号尚未绑定或已停用。 |
+| 409 | `Conflict.AccountBinding` | 首次同步遇到账号归属冲突。请联系服务方核对账号绑定。 |
+| 404 | `ResourceNotFound.RuleGroup` | 源组或目标组不存在或不可见，或源组已删除。请按 details[].field 核对编号。 |
+| 413 | `RequestBodyTooLarge` | 整个请求体超过大小上限。请减小请求体。 |
+| 415 | `UnsupportedMediaType` | 请求正文应使用 application/json。 |
+| 500 | `InternalError` | 公共处理出现内部异常。请保留 request_id 联系服务方。重发前请核对本次写入结果。 |
+| 500 | `InternalError.RuleGroupDelete` | 规则组删除发生内部异常，已确认写事务回滚。请保留 request_id，修复后核对当前状态再提交。 |
+| 500 | `InternalError.WriteOutcomeUnknown` | 删组结果未知。查询组列表及成员归属，必要时提供 request_id 核查。 |
+| 503 | `ServiceUnavailable` | 服务或公共依赖暂不可用。重发前请先核对本次写入结果。 |

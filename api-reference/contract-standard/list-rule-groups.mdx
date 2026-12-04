@@ -1,0 +1,32 @@
+---
+title: "查询规则组"
+openapi: "/openapi/contract-standard.yaml GET /rule-groups"
+---
+
+```http
+GET /rule-groups
+```
+
+查询当前账号可选择的全部合同规则组，无查询参数和请求体。返回 200，`data.items` 按组排序值、组编号升序排列，包含空组。没有规则组时返回空数组，可调用[创建规则组](/api-reference/contract-standard/create-rule-group)。创建规则时使用返回的 `group_id`。
+
+| 字段 | 含义 |
+| --- | --- |
+| `group_id`、`name` | 稳定组编号与显示名 |
+| `is_enabled` | 非空组只要有一条启用规则即为 true；空组取自身的启停值 |
+| `rule_count`、`pre_count`、`main_count` | 未删除规则总数、前置规则数、主审核规则数；含已停用的规则 |
+
+```json
+{"success":true,"request_id":"req_group_list","data":{"items":[{"group_id":"g_7","name":"通用审核","is_enabled":true,"rule_count":2,"pre_count":0,"main_count":2}]}}
+```
+
+**接口错误码**
+
+| HTTP | error.code | 触发条件与处理方式 |
+| --- | --- | --- |
+| 400 | `InvalidParameter` | 请求含未定义的参数。请按 details 指出的字段修正。 |
+| 401 | `InvalidCredential` | 应用凭证缺失、无效或已失效。请核对请求头中的应用标识和密钥。 |
+| 403 | `AccessDenied` | 对应的 Agents 账号尚未绑定或已停用。 |
+| 409 | `Conflict.AccountBinding` | 首次同步遇到账号归属冲突。请联系服务方核对账号绑定。 |
+| 500 | `InternalError` | 公共处理出现内部异常。请保留 request_id 联系服务方。 |
+| 500 | `InternalError.RuleData` | 已保存的规则配置无法生成有效结果。请保留 request_id 联系服务方。 |
+| 503 | `ServiceUnavailable` | 服务或公共依赖暂不可用。可退避后重新查询。 |

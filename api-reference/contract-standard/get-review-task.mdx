@@ -1,0 +1,245 @@
+---
+title: "查询任务详情"
+openapi: "/openapi/contract-standard.yaml GET /review-tasks/{case_no}"
+---
+
+```http
+GET /review-tasks/{case_no}
+```
+
+案件处于 `queued` 或 `processing` 时，建议每 5 秒查询一次，等待较久时可逐步放宽到 30 秒。进入 `awaiting_input` 或 `awaiting_review` 后可降低查询频率，等待工作台处理。进入 `completed`、`failed` 或 `cancelled` 后可停止查询本轮结果。
+
+详情返回任务当前状态和本轮审核结果。新流程返回本轮已生成的规则结果和风险明细，`comparisons` 为空数组。旧流程的当前轮次有自动比对结果时，按合同类别在 `comparisons` 中返回。若旧流程完成比对且没有差异，仍返回该组，`status=completed`、`difference_count=0`、`differences=[]`。
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `case_no` | string | 系统生成的案件编号 |
+| `edition` | string | 固定为 `standard` |
+| `status` | string | 见[任务状态](/guides/access#task-status) |
+| `round` | integer | 审核轮次，从 1 开始 |
+| `documents[]` | array | 案件当前有效的文件，见下方「文件」 |
+| `key_fields` | object | 合同关键信息：`party_a`（甲方）、`party_b`（乙方）、`contract_amount`（合同金额，字符串），未识别为 `null` |
+| `conclusion` | object \| null | AI 审核建议，见下方「审核建议」 |
+| `final_result` | object \| null | 最终结果，见下方「最终结果」 |
+| `rule_results[]` | array | 规则执行结果，见下方「规则结果」 |
+| `risk_items[]` | array | 风险明细，见下方「风险项」 |
+| `comparisons[]` | array | 旧流程当前轮次的自动比对结果。新流程返回 `[]` |
+| `required_action` | object \| null | 仅当 `status=awaiting_input` 时返回待确认说明，其余状态为 `null`，见下方「待补充操作」 |
+| `error` | object \| null | 失败时的 `{code, message}` |
+| `created_at` / `updated_at` | string \| null | 创建和更新时间，按 UTC 返回 |
+| `completed_at` | string \| null | 有已记录的完成时间时返回；进行中及缺少该记录时为 null |
+
+**文件 `documents[]`**
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `document_id` | string | 系统生成的文件编号 |
+| `file_name` | string | 展示文件名，上传时提供的目录部分会被去除 |
+| `role` | string | 固定为 `review` |
+| `page_count` | integer \| null | 页数 |
+
+**待补充操作 `required_action`**
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `type` | string | 固定为 `confirm_party`（需在工作台确认我方主体与审查尺度） |
+| `reason` | string \| null | 待确认原因码，缺少记录时为 `null` |
+| `message` | string | 可直接展示的中文提示说明 |
+
+| 原因码 | 含义 |
+|---|---|
+| `no_subject_match` | 未命中主体列表 |
+| `multiple_subject_matches` | 命中多个主体候选 |
+| `party_identity_conflict` | 同名签约方的信用代码存在冲突 |
+| `credit_code_recognition_error` | 信用代码疑似识别有误 |
+| `credit_code_mismatch` | 信用代码与主体列表不一致 |
+| `subject_name_match` | 仅按名称命中，需要核对信用代码 |
+| `prior_party_unresolved` | 重新审核时无法自动沿用原主体 |
+
+**旧流程自动比对结果 `comparisons[]`**
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `doc_type` | string | 本组合同类别，如「采购合同」 |
+| `base_document_id` | string | 较早的基准文件编号，对应 `documents[].document_id` |
+| `target_document_id` | string | 较新的待比对文件编号，对应 `documents[].document_id` |
+| `status` | string | `completed`（该组比对成功）/ `failed`（该组比对失败） |
+| `difference_count` | integer \| null | 成功时为差异条数，`0` 表示无差异；失败时为 `null` |
+| `differences[]` | array | 该组完整差异列表，字段见下表；失败时为空数组 |
+| `error` | object \| null | 该组失败时为 `{code, message}`，成功时为 `null` |
+
+**比对差异 `comparisons[].differences[]`**
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `type` | string | `added`（新增）/ `removed`（删除）/ `modified`（修改）/ `other`（其他差异） |
+| `base` | object \| null | 基准侧原文及位置；新增内容在基准侧不存在时为 `null` |
+| `target` | object \| null | 待比对侧原文及位置；删除内容在待比对侧不存在时为 `null` |
+
+`base`、`target` 对象的字段：
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `text` | string | 该侧原文片段；非文本差异没有可读文字时为空字符串 |
+| `locations[]` | array | 原文位置，每项为 `{page, bbox}`；跨页或多个片段保留多项，没有可用位置时为空数组 |
+
+位置与下方「证据」使用相同约定：`page` 从 1 开始，`bbox` 为页面像素坐标 `[x0, y0, x1, y1]`；无法获得的值为 `null`。比对结果与审核结论分别返回，发现差异本身不等于审核不通过。
+
+**审核建议 `conclusion`**
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `suggestion` | string | `approve`（建议通过）/ `reject`（建议退回）/ `suspend`（建议挂起）/ `manual_review`（建议人工复核） |
+| `confidence` | number \| null | 旧流程有可用记录时返回 0–1 之间的置信度，例如 `0.86` 对应 86%。新流程返回 `null` |
+| `risk_level` | string \| null | 本轮已记录的总体风险等级 `high` / `medium` / `low`。风险项为空且引擎记录低风险时返回 `low`。尚无风险等级记录时为 `null` |
+| `summary` | string | 结论摘要，缺少摘要时为空字符串。新流程的审核依据可读取 `rule_results` 和 `risk_items` |
+| `reasons[]` | array | 每项包含 `message`（理由原文）和 `code`（原因码，无则为 `null`）。缺少理由时返回空数组 |
+
+**最终结果 `final_result`**
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `result` | string | `approved`（通过）/ `rejected`（退回）/ `suspended`（挂起） |
+| `decided_by` | string | `system`（系统决定）/ `reviewer`（人工） |
+| `comment` | string \| null | 人工处理意见 |
+| `decided_at` | string | 决定时间 |
+
+**规则结果 `rule_results[]`**
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `rule_id` | string \| null | 规则编号，对应[审核规则](/api-reference/contract-standard/overview#review-rules)。结果无法可靠关联到原配置时为空，保留原规则名称和证据 |
+| `rule_name` | string | 规则名称 |
+| `result` | string | `passed`（通过）、`failed`（命中或不通过）、`not_applicable`（不适用）、`unknown`（无法确定）；旧流程也可能返回 `execution_error`（校验异常） |
+| `reason` | string | 判断理由 |
+| `document_id` | string \| null | 规则作用的文件 |
+| `evidence[]` | array | 原文依据，见下方「证据」 |
+
+**风险项 `risk_items[]`**
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `risk_id` | string | 风险编号 |
+| `level` | string | `high` / `medium` / `low` |
+| `title` | string | 风险标题。新流程缺少风险标题时使用唯一关联规则的名称，两者均不可用时显示「风险项」 |
+| `description` | string | 风险说明 |
+| `suggestion` | string \| null | 处理建议 |
+| `rule_id` | string \| null | 由规则产生时的规则编号 |
+| `evidence[]` | array | 原文依据 |
+
+**证据 `evidence[]`**
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `document_id` | string | 系统生成的文件编号 |
+| `page` | integer \| null | 页码，从 1 开始 |
+| `text` | string | 原文片段 |
+| `bbox` | number[] \| null | 页面坐标 `[x0, y0, x1, y1]`，单位为页面像素 |
+
+**响应示例（新任务已完成 AI 审核，等待人工复核）**
+
+```json
+{
+  "success": true,
+  "request_id": "req_01JD2X1B9K",
+  "data": {
+    "case_no": "CT-1119-7F3A2C",
+    "edition": "standard",
+    "status": "awaiting_review",
+    "round": 1,
+    "documents": [
+      { "document_id": "d_101", "file_name": "采购合同.pdf", "role": "review", "page_count": 12 }
+    ],
+    "key_fields": { "party_a": "示例科技有限公司", "party_b": "某某供应链有限公司", "contract_amount": "1280000.00" },
+    "conclusion": {
+      "suggestion": "reject",
+      "confidence": null,
+      "risk_level": "high",
+      "summary": "",
+      "reasons": []
+    },
+    "final_result": null,
+    "rule_results": [
+      {
+        "rule_id": "r_23",
+        "rule_name": "违约金比例不得超过合同总额 20%",
+        "result": "failed",
+        "reason": "第 9.2 条约定违约金为合同总额的 30%。",
+        "document_id": "d_101",
+        "evidence": [{ "document_id": "d_101", "page": 7, "text": "违约方应按合同总额的30%支付违约金", "bbox": [102, 388, 512, 410] }]
+      }
+    ],
+    "risk_items": [
+      {
+        "risk_id": "risk-1",
+        "level": "high",
+        "title": "违约金比例过高",
+        "description": "违约金约定明显高于行业惯例，存在被调整风险。",
+        "suggestion": "建议调整为不超过合同总额的 20%。",
+        "rule_id": "r_23",
+        "evidence": [{ "document_id": "d_101", "page": 7, "text": "违约方应按合同总额的30%支付违约金", "bbox": [102, 388, 512, 410] }]
+      }
+    ],
+    "comparisons": [],
+    "required_action": null,
+    "error": null,
+    "created_at": "2026-11-19T08:03:00Z",
+    "updated_at": "2026-11-19T08:05:12Z",
+    "completed_at": null
+  }
+}
+```
+
+**待确认时的 `data` 字段节选**
+
+```json
+{
+  "status": "awaiting_input",
+  "required_action": {
+    "type": "confirm_party",
+    "reason": "no_subject_match",
+    "message": "未匹配到主体列表中的我方主体，请前往 DocFlow 工作台确认审核立场与审查尺度后继续审核"
+  },
+  "error": null
+}
+```
+
+**接口错误码**
+
+| HTTP | error.code | 触发条件与处理方式 |
+| --- | --- | --- |
+| 400 | `InvalidParameter` | 请求含未定义的参数。请按 details 指出的字段修正。 |
+| 401 | `InvalidCredential` | 应用凭证缺失、无效或已失效。请核对请求头中的应用标识和密钥。 |
+| 403 | `AccessDenied` | 对应的 Agents 账号尚未绑定或已停用。 |
+| 409 | `Conflict.AccountBinding` | 首次同步遇到账号归属冲突。请联系服务方核对账号绑定。 |
+| 404 | `ResourceNotFound.ReviewTask` | 任务不存在、已删除或当前账号不可见。请核对 case_no。 |
+| 500 | `InternalError` | 公共处理出现内部异常。请保留 request_id 联系服务方。 |
+| 500 | `InternalError.ReviewData` | 已保存的案件状态或审核产物无法生成有效结果。请保留 request_id 联系服务方。 |
+| 503 | `ReviewResultUnavailable` | 待确认信息或已保存的审核产物暂时无法读取。可稍后按原 case_no 查询。 |
+| 503 | `ServiceUnavailable` | 服务或公共依赖暂不可用。可退避后重新查询。 |
+
+例如，查询合同详情时服务端发现已保存的比对结果损坏，返回 HTTP 500。此次查询失败，案件原有的执行状态保持不变。
+
+```json
+{
+  "success": false,
+  "request_id": "req_example_02",
+  "error": {
+    "code": "InternalError.ReviewData",
+    "message": "暂时无法提供该案件的审核结果，请提供请求编号联系服务方。"
+  }
+}
+```
+
+**受理后的审核与比对错误**
+
+详情查询成功时返回 HTTP 200 和 `success=true`，任务状态和比对组状态分别表明审核执行结果。程序按下表指定位置读取执行错误。
+
+| 结果位置 | 错误码 | 含义及处理 |
+| --- | --- | --- |
+| `data.error.code` | `TaskStartFailed` | 旧流程已受理，但审核启动失败。提供 case_no 排查 |
+| `data.error.code` | `ContractParseFailed` | 合同材料解析或识别失败。检查文件内容和可读性 |
+| `data.error.code` | `ContractReviewFailed` | 本轮审核执行失败。提供 case_no 和 request_id 排查 |
+| `data.comparisons[].error.code` | `ContractComparisonFailed` | 本比对组执行失败，difference_count 为 null。其他组分别读取各自的状态 |
+
+审核驳回、规则命中、比对成功且零差异均为正常业务结果。

@@ -1,0 +1,83 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "DocFlow Agent API",
+  "colors": {
+    "primary": "#1a66ff",
+    "light": "#1a66ff",
+    "dark": "#1a66ff"
+  },
+  "favicon": "/favicon.png",
+  "logo": {
+    "light": "/logo/light.png",
+    "dark": "/logo/dark.png"
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Guides",
+        "groups": [
+          {
+            "group": "开始接入",
+            "pages": [
+              "guides/introduction",
+              "guides/access",
+              "guides/quickstart"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API",
+        "groups": [
+          {
+            "group": "合同审核标准版",
+            "pages": [
+              "api-reference/contract-standard/overview"
+            ]
+          },
+          {
+            "group": "审核任务",
+            "pages": [
+              "api-reference/contract-standard/create-review-task",
+              "api-reference/contract-standard/get-review-task",
+              "api-reference/contract-standard/list-review-tasks",
+              "api-reference/contract-standard/delete-review-task"
+            ]
+          },
+          {
+            "group": "规则组",
+            "pages": [
+              "api-reference/contract-standard/list-rule-groups",
+              "api-reference/contract-standard/create-rule-group",
+              "api-reference/contract-standard/update-rule-group",
+              "api-reference/contract-standard/delete-rule-group"
+            ]
+          },
+          {
+            "group": "审核规则",
+            "pages": [
+              "api-reference/contract-standard/create-rule",
+              "api-reference/contract-standard/list-rules",
+              "api-reference/contract-standard/get-rule",
+              "api-reference/contract-standard/update-rule",
+              "api-reference/contract-standard/delete-rule"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "更新日志",
+        "pages": [
+          "changelog"
+        ]
+      }
+    ]
+  },
+  "api": {
+    "playground": {
+      "proxy": false,
+      "display": "simple"
+    }
+  }
+}

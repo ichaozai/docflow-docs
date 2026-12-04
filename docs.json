@@ -68,8 +68,13 @@
       },
       {
         "tab": "更新日志",
-        "pages": [
-          "changelog"
+        "groups": [
+          {
+            "group": "版本记录",
+            "pages": [
+              "changelog"
+            ]
+          }
         ]
       }
     ]

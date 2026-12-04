@@ -17,7 +17,7 @@ GET /rules
 | `group_id` | string | 否 | 只查询指定组的成员，筛选后分页。合法编号无可见匹配时返回空列表 |
 | `enabled` | boolean | 否 | `true` / `false`；不传时包含启用和停用规则 |
 | `cursor` | string | 否 | 上一页返回的 `next_cursor`，与 `offset` 互斥 |
-| `offset` | integer | 否 | 跳过的匹配记录数，非负整数。取值与示例见[列表分页](/guides/access#pagination) |
+| `offset` | integer | 否 | 跳过的匹配记录数，非负整数。取值与示例见[列表分页](/guides/access#列表分页) |
 | `limit` | integer | 否 | 每页 1–100 条，默认 20 |
 
 请求体：无。

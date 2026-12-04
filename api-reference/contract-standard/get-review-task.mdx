@@ -15,7 +15,7 @@ GET /review-tasks/{case_no}
 |---|---|---|
 | `case_no` | string | 系统生成的案件编号 |
 | `edition` | string | 固定为 `standard` |
-| `status` | string | 见[任务状态](/guides/access#task-status) |
+| `status` | string | 见[任务状态](/guides/access#任务状态) |
 | `round` | integer | 审核轮次，从 1 开始 |
 | `documents[]` | array | 案件当前有效的文件，见下方「文件」 |
 | `key_fields` | object | 合同关键信息：`party_a`（甲方）、`party_b`（乙方）、`contract_amount`（合同金额，字符串），未识别为 `null` |
@@ -108,7 +108,7 @@ GET /review-tasks/{case_no}
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| `rule_id` | string \| null | 规则编号，对应[审核规则](/api-reference/contract-standard/overview#review-rules)。结果无法可靠关联到原配置时为空，保留原规则名称和证据 |
+| `rule_id` | string \| null | 规则编号，对应[审核规则](/api-reference/contract-standard/overview#审核规则)。结果无法可靠关联到原配置时为空，保留原规则名称和证据 |
 | `rule_name` | string | 规则名称 |
 | `result` | string | `passed`（通过）、`failed`（命中或不通过）、`not_applicable`（不适用）、`unknown`（无法确定）；旧流程也可能返回 `execution_error`（校验异常） |
 | `reason` | string | 判断理由 |

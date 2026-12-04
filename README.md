@@ -1,6 +1,6 @@
 # DocFlow Agent API 文档站
 
-这是面向 `https://docs-docflow-agent.texin.com` 的独立 Mintlify 文档站草稿。站点使用 Docflow API 的 Mint 主题、蓝色和亮暗色 Logo。接口请求地址以 OpenAPI 的 `servers` 为准。
+这是 DocFlow Agent API 文档站。站点使用 Docflow API 的 Mint 主题、蓝色和亮暗色 Logo。接口请求地址以 OpenAPI 的 `servers` 为准。
 
 ## 本地预览
 
@@ -21,6 +21,6 @@ mint dev --port 3026
 
 ## 发布
 
-1. 将本目录作为 `ichaozai/docflow-docs` 仓库的 `docflow-agent-docs` 分支根目录。创建独立的 Mintlify 项目，在 Git Settings 中选择该仓库和分支。
-2. 在 Mintlify 站点验收三个页签、接口页面和更新日志。后续文档 PR 以 `docflow-agent-docs` 为目标分支。
-3. 用新项目的 Mintlify 站点地址申请公网域名接入。若沿用公司网关，由运维配置 DNS、APISIX 域名路由和 HTTPS 证书。提单前确认拟用域名 `docs-docflow-agent.texin.com` 的拼写及 DNS 管理权限。
+1. 后续文档 PR 以 `ichaozai/docflow-docs` 仓库的 `docflow-agent-docs` 为目标分支。用 `online-docs-kit check` 验证源码。
+2. 用公司 GitLab 流水线按文档提交构建静态站，推送测试镜像。部署清单配置独立的测试资源和内网域名。
+3. 在测试站验收三个页签、接口页面和更新日志。从 `/build-info.json` 核对文档提交和工具提交。

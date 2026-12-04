@@ -11,10 +11,10 @@ GET /review-tasks
 
 | 参数 | 类型 | 必填 | 说明 |
 |---|---|---|---|
-| `status` | string | 否 | 按[任务状态](/guides/access#task-status)过滤 |
+| `status` | string | 否 | 按[任务状态](/guides/access#任务状态)过滤 |
 | `created_after` / `created_before` | string | 否 | 带时区的创建时间范围，包含起点、排除终点；起点晚于终点返回 400 InvalidParameter |
 | `cursor` | string | 否 | 上一页返回的 `next_cursor`，与 `offset` 互斥 |
-| `offset` | integer | 否 | 跳过的匹配记录数，非负整数。取值与示例见[列表分页](/guides/access#pagination) |
+| `offset` | integer | 否 | 跳过的匹配记录数，非负整数。取值与示例见[列表分页](/guides/access#列表分页) |
 | `limit` | integer | 否 | 每页条数，1–100，默认 20 |
 
 **请求示例**
